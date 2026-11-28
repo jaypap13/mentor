@@ -356,10 +356,17 @@ textarea:focus, input:focus { outline: none; border-color: var(--accent); }
 .technique-card span { display: flex; flex-direction: column; gap: 3px; }
 
 .pmr-body-wrap { display: flex; justify-content: center; margin: 20px 0; }
-.pmr-body-svg { width: 130px; height: 240px; }
-.pmr-region { stroke: var(--border-strong); stroke-width: 2; transition: stroke 0.3s ease; }
-.pmr-region.tense { stroke: var(--danger); stroke-width: 3.5; }
-.pmr-region.relax { stroke: var(--accent); stroke-width: 3.5; }
+.pmr-body-svg { width: 150px; height: 278px; overflow: visible; }
+.pmr-body-wrap.pmr-dark { background: linear-gradient(160deg, #22302c, #141c1a); border-radius: 22px; padding: 22px 0; max-width: 300px; margin: 20px auto; }
+.pmr-ears { fill: #5c9c8b; }
+.pmr-base { fill: url(#pmr-dark-grad); opacity: 0.35; }
+.pmr-region { fill: url(#pmr-dark-grad); opacity: 0.55; stroke: none; transition: fill 0.3s ease, opacity 0.3s ease; }
+.pmr-region.tense { fill: #ff8a65; opacity: 1; }
+.pmr-region.relax { fill: #8fd3bf; opacity: 1; }
+.pmr-hit:has(.pmr-region.tense) { filter: drop-shadow(0 0 5px rgba(255, 138, 101, 0.85)); }
+.pmr-hit:has(.pmr-region.relax) { filter: drop-shadow(0 0 5px rgba(143, 211, 191, 0.85)); }
+.pmr-seams { pointer-events: none; }
+.pmr-seams path { fill: none; stroke: #1b2522; stroke-width: 1.4; }
 .center-col { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 8px; }
 .progress-track { width: 100%; height: 5px; background: var(--surface-2); border-radius: 3px; overflow: hidden; margin: 18px 0 4px; }
 .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.4s ease; }
