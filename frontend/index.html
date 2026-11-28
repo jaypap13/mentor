@@ -729,6 +729,16 @@
     </div>
   </div>
 
+  <!-- Επιλογή αβατάρ για τον AI coach (εμφανίζεται αν ο χρήστης πει «Ναι» την πρώτη φορά). -->
+  <div id="coach-avatar-overlay" class="help-now-overlay" hidden>
+    <div class="help-now-card app-dialog-card" role="dialog" aria-modal="true" aria-labelledby="coach-avatar-title">
+      <button type="button" id="coach-avatar-close" class="icon-btn help-now-close" aria-label="Κλείσιμο"><i class="ti ti-x"></i></button>
+      <h2 id="coach-avatar-title">Διάλεξε τον coach σου</h2>
+      <p>Πάτα πάνω σε ένα αβατάρ.</p>
+      <div id="coach-avatar-grid" class="coach-avatar-grid"></div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>

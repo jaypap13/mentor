@@ -1001,3 +1001,11 @@ body.has-tabbar[data-screen="profile-edit"]:has(#pf-savebar:not([hidden])) .help
 .coach-home-text strong { font-family: var(--font-heading); font-size: 16px; font-weight: 800; }
 .coach-home-text small { font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
 .coach-home-arrow { color: #b9803d; font-size: 20px; }
+
+/* Αβατάρ του AI coach */
+.coach-avatar-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 6px 0 4px; }
+.coach-avatar-option { -webkit-appearance: none; appearance: none; color: inherit; padding: 0; border: 3px solid transparent; border-radius: 50%; background: none; cursor: pointer; aspect-ratio: 1; width: 100%; max-width: 132px; justify-self: center; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,.1); transition: transform .15s, border-color .15s; }
+.coach-avatar-option:hover, .coach-avatar-option:focus-visible { border-color: var(--accent-strong); transform: scale(1.03); }
+.coach-avatar-option svg { display: block; width: 100%; height: 100%; }
+.coach-avatar.has-coach-avatar, .coach-home-icon.has-coach-avatar { padding: 0; background: none; overflow: hidden; border-radius: 50%; }
+.coach-avatar.has-coach-avatar svg, .coach-home-icon.has-coach-avatar svg { display: block; width: 100%; height: 100%; }

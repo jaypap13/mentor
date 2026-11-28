@@ -59,7 +59,7 @@ function showScreen(name) {
   if (name === "messages") loadConversations();
   if (name === "onboarding") document.getElementById("contextual-prompt").hidden = true;
   window.scrollTo(0, 0);
-  if (name === "home") { maybeShowInstallPrompt(); if (COACH_NUDGES_ENABLED) loadCoachNudge(); renderHomeBalance(); }
+  if (name === "home") { applyCoachAvatar(); maybeShowInstallPrompt(); if (COACH_NUDGES_ENABLED) loadCoachNudge(); renderHomeBalance(); }
   if (name === "coach") openCoach();
   if (name === "weekly") loadWeekly();
 }
@@ -1402,7 +1402,72 @@ function renderCoach() {
   quick.querySelectorAll("[data-coach-quick]").forEach((b) => b.addEventListener("click", () => sendCoachMessage(b.dataset.coachQuick)));
 }
 
-function openCoach() { renderCoach(); }
+// ── Αβατάρ του coach ──
+// Την πρώτη φορά που ανοίγει ο coach, ο χρήστης ρωτιέται αν θέλει να τον κάνει customise.
+// Η επιλογή (ή το «Όχι») κρατιέται στη συσκευή, ανά λογαριασμό.
+const COACH_FACE = `<ellipse cx="43.5" cy="48" rx="1.7" ry="2" fill="#2a211c"/><ellipse cx="56.5" cy="48" rx="1.7" ry="2" fill="#2a211c"/><path d="M49.6,50.5 Q49,53.6 50.8,54" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.1" stroke-linecap="round"/><path d="M45.5,57.6 Q50,60.6 54.5,57.6" fill="none" stroke="#8a4b3a" stroke-width="1.5" stroke-linecap="round"/>`;
+function coachAvatarSvg({ bg, skin, skinShade, shirt, collar, hair, backHair = "", frontHair, brows, extra = "" }) {
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${bg}"/>${backHair ? `<path d="${backHair}" fill="${hair}"/>` : ""}`
+    + `<path d="M42,58 L58,58 L58.5,74 Q50,80 41.5,74 Z" fill="${skinShade}"/>`
+    + `<path d="M12,100 C14,82 30,73 50,73 C70,73 86,82 88,100 Z" fill="${shirt}"/><path d="${collar}" fill="${skin}"/>`
+    + `<ellipse cx="33.8" cy="48.5" rx="3.6" ry="5" fill="${skinShade}"/><ellipse cx="66.2" cy="48.5" rx="3.6" ry="5" fill="${skinShade}"/>`
+    + `<path d="M50,27 C60,27 66.5,34 66.5,45 C66.5,57 59,66 50,66 C41,66 33.5,57 33.5,45 C33.5,34 40,27 50,27 Z" fill="${skin}"/>`
+    + `<path d="${frontHair}" fill="${hair}"/><path d="${brows}" fill="none" stroke="${hair}" stroke-width="1.8" stroke-linecap="round"/>${COACH_FACE}${extra}</svg>`;
+}
+const COACH_BROWS = "M40.5,43 Q43.5,41.3 46.5,42.6 M53.5,42.6 Q56.5,41.3 59.5,43";
+const COACH_AVATARS = [
+  { id: "m1", label: "Άντρας", svg: coachAvatarSvg({ bg: "#e4efec", skin: "#d6a27a", skinShade: "#c08b63", shirt: "#4d8272", hair: "#2b211b",
+    collar: "M43,73 L50,82 L57,73 Z", brows: COACH_BROWS,
+    frontHair: "M33,46 C31,31 39,23.5 50.5,23.5 C61.5,23.5 69,30.5 67,46 C65.5,40 63.5,36.5 60,35 C54,37.5 44,37.8 38,35.8 C35.5,38.5 34,42 33,46 Z",
+    extra: `<path d="M34.5,50 C35.5,61 42,67.5 50,67.5 C58,67.5 64.5,61 65.5,50 C64,56.5 60.5,60.5 56,60.2 Q50,58.4 44,60.2 C39.5,60.5 36,56.5 34.5,50 Z M45,57.6 Q50,60.6 55,57.6 Q50,59.4 45,57.6 Z" fill="#2b211b" opacity=".85"/>` }) },
+  { id: "m2", label: "Άντρας", svg: coachAvatarSvg({ bg: "#fbe4d2", skin: "#f1cdb0", skinShade: "#dfb391", shirt: "#e8935c", hair: "#7a4b2a",
+    collar: "M44,73 Q50,79 56,73 Z", brows: COACH_BROWS,
+    frontHair: "M32.5,47 C30,30 40,21.5 52,22.5 C63,23 70,31 67.5,47 C66.5,41 65,37.5 62.5,35.5 C57,34.5 48,33 42,29.5 C42,34 38.5,37 35,38.5 C34,41 33,44 32.5,47 Z",
+    extra: `<g fill="none" stroke="#3b3330" stroke-width="1.5"><circle cx="43.5" cy="48" r="5"/><circle cx="56.5" cy="48" r="5"/><path d="M48.5,47.6 Q50,46.6 51.5,47.6 M38.5,47 L34.5,46 M61.5,47 L65.5,46"/></g>` }) },
+  { id: "f1", label: "Γυναίκα", svg: coachAvatarSvg({ bg: "#fbf0e2", skin: "#c68a5e", skinShade: "#b0774d", shirt: "#d9a05b", hair: "#2b1d16",
+    collar: "M42,73 Q50,82 58,73 Z", brows: "M40.5,42.6 Q43.5,41 46.5,42.2 M53.5,42.2 Q56.5,41 59.5,42.6",
+    backHair: "M29,48 C27,29 38,21 50,21 C62,21 73,29 71,48 L72.5,76 Q64,82 59,72 L41,72 Q36,82 27.5,76 Z",
+    frontHair: "M33.5,46 C33,31 41,25.5 51,25.5 C61,25.5 67.5,32 66.5,46 C63,38.5 55.5,33.5 45.5,34.5 C40,36.5 35.5,40.5 33.5,46 Z",
+    extra: `<circle cx="33.8" cy="55" r="1.6" fill="#f3d27a"/><circle cx="66.2" cy="55" r="1.6" fill="#f3d27a"/><ellipse cx="40" cy="54.5" rx="3.2" ry="1.8" fill="#e07a5f" opacity=".25"/><ellipse cx="60" cy="54.5" rx="3.2" ry="1.8" fill="#e07a5f" opacity=".25"/>` }) },
+  { id: "f2", label: "Γυναίκα", svg: coachAvatarSvg({ bg: "#dce6ef", skin: "#f3d4bb", skinShade: "#e2bb9c", shirt: "#3e5a52", hair: "#b5562f",
+    collar: "M43,73 L50,80 L57,73 Z", brows: "M40.5,42.6 Q43.5,41 46.5,42.2 M53.5,42.2 Q56.5,41 59.5,42.6",
+    backHair: "M30,50 C28,29 39,22 50,22 C61,22 72,29 70,50 L70.5,63 Q67,67.5 63,63.5 L37,63.5 Q33,67.5 29.5,63 Z",
+    frontHair: "M33,47 C33.5,31 42.5,25.5 53.5,26 C63,26.5 68,33.5 67,47 C62.5,40.5 55.5,35.5 47,35.5 C41.5,37 36.5,41 33,47 Z M44,24.5 C44,17 56,17 56,24.5 C56,27 44,27 44,24.5 Z",
+    extra: `<ellipse cx="40" cy="54.5" rx="3.2" ry="1.8" fill="#e07a5f" opacity=".3"/><ellipse cx="60" cy="54.5" rx="3.2" ry="1.8" fill="#e07a5f" opacity=".3"/>` }) },
+];
+function coachAvatarKey() { return "mentor_coach_avatar_" + ((state.currentProfile && state.currentProfile.id) || "guest"); }
+function applyCoachAvatar() {
+  const a = COACH_AVATARS.find((x) => x.id === lsGet(coachAvatarKey()));
+  document.querySelectorAll(".coach-avatar, .coach-home-icon").forEach((el) => {
+    el.classList.toggle("has-coach-avatar", Boolean(a));
+    el.innerHTML = a ? a.svg : '<i class="ti ti-sparkles"></i>';
+  });
+}
+function openCoachAvatarPicker() {
+  const grid = document.getElementById("coach-avatar-grid");
+  grid.innerHTML = COACH_AVATARS.map((a, i) => `<button type="button" class="coach-avatar-option" data-coach-avatar="${a.id}" aria-label="${a.label} ${i % 2 + 1}">${a.svg}</button>`).join("");
+  grid.querySelectorAll("[data-coach-avatar]").forEach((b) => b.addEventListener("click", () => {
+    lsSet(coachAvatarKey(), b.dataset.coachAvatar);
+    document.getElementById("coach-avatar-overlay").hidden = true;
+    applyCoachAvatar();
+  }));
+  document.getElementById("coach-avatar-overlay").hidden = false;
+}
+function maybeAskCoachCustomize() {
+  if (lsGet(coachAvatarKey())) return;
+  showDialog({
+    title: "Θέλεις να κάνεις customise τον AI coach σου;",
+    text: "Μπορείς να του δώσεις πρόσωπο, διαλέγοντας ένα αβατάρ.",
+    buttons: [
+      { label: "Ναι", kind: "primary", onClick: () => { openCoachAvatarPicker(); } },
+      { label: "Όχι", onClick: () => { lsSet(coachAvatarKey(), "none"); } },
+    ],
+  });
+}
+document.getElementById("coach-avatar-close").addEventListener("click", () => { document.getElementById("coach-avatar-overlay").hidden = true; });
+document.getElementById("coach-avatar-overlay").addEventListener("click", (e) => { if (e.target.id === "coach-avatar-overlay") e.currentTarget.hidden = true; });
+
+function openCoach() { applyCoachAvatar(); renderCoach(); maybeAskCoachCustomize(); }
 
 async function sendCoachMessage(text) {
   text = (text || "").trim();
