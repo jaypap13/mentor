@@ -356,10 +356,17 @@ textarea:focus, input:focus { outline: none; border-color: var(--accent); }
 .technique-card span { display: flex; flex-direction: column; gap: 3px; }
 
 .pmr-body-wrap { display: flex; justify-content: center; margin: 20px 0; }
-.pmr-body-svg { width: 130px; height: 240px; }
-.pmr-region { stroke: var(--border-strong); stroke-width: 2; transition: stroke 0.3s ease; }
-.pmr-region.tense { stroke: var(--danger); stroke-width: 3.5; }
-.pmr-region.relax { stroke: var(--accent); stroke-width: 3.5; }
+.pmr-body-svg { width: 150px; height: 278px; overflow: visible; }
+.pmr-body-wrap.pmr-dark { background: linear-gradient(160deg, #22302c, #141c1a); border-radius: 22px; padding: 22px 0; max-width: 300px; margin: 20px auto; }
+.pmr-ears { fill: #5c9c8b; }
+.pmr-base { fill: url(#pmr-dark-grad); opacity: 0.35; }
+.pmr-region { fill: url(#pmr-dark-grad); opacity: 0.55; stroke: none; transition: fill 0.3s ease, opacity 0.3s ease; }
+.pmr-region.tense { fill: #ff8a65; opacity: 1; }
+.pmr-region.relax { fill: #8fd3bf; opacity: 1; }
+.pmr-hit:has(.pmr-region.tense) { filter: drop-shadow(0 0 5px rgba(255, 138, 101, 0.85)); }
+.pmr-hit:has(.pmr-region.relax) { filter: drop-shadow(0 0 5px rgba(143, 211, 191, 0.85)); }
+.pmr-seams { pointer-events: none; }
+.pmr-seams path { fill: none; stroke: #1b2522; stroke-width: 1.4; }
 .center-col { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 8px; }
 .progress-track { width: 100%; height: 5px; background: var(--surface-2); border-radius: 3px; overflow: hidden; margin: 18px 0 4px; }
 .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.4s ease; }
@@ -994,3 +1001,11 @@ body.has-tabbar[data-screen="profile-edit"]:has(#pf-savebar:not([hidden])) .help
 .coach-home-text strong { font-family: var(--font-heading); font-size: 16px; font-weight: 800; }
 .coach-home-text small { font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
 .coach-home-arrow { color: #b9803d; font-size: 20px; }
+
+/* Αβατάρ του AI coach */
+.coach-avatar-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 6px 0 4px; }
+.coach-avatar-option { -webkit-appearance: none; appearance: none; color: inherit; padding: 0; border: 3px solid transparent; border-radius: 50%; background: none; cursor: pointer; aspect-ratio: 1; width: 100%; max-width: 132px; justify-self: center; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,.1); transition: transform .15s, border-color .15s; }
+.coach-avatar-option:hover, .coach-avatar-option:focus-visible { border-color: var(--accent-strong); transform: scale(1.03); }
+.coach-avatar-option svg { display: block; width: 100%; height: 100%; }
+.coach-avatar.has-coach-avatar, .coach-home-icon.has-coach-avatar { padding: 0; background: none; overflow: hidden; border-radius: 50%; }
+.coach-avatar.has-coach-avatar svg, .coach-home-icon.has-coach-avatar svg { display: block; width: 100%; height: 100%; }
