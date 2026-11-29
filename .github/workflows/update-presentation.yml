@@ -1,0 +1,38 @@
+# Σε κάθε αλλαγή στο main ενημερώνει αυτόματα την ημερομηνία και το «Ιστορικό αλλαγών»
+# στο «Mentor - Παρουσίαση εφαρμογής.docx» και κάνει commit το νέο αρχείο.
+name: Ενημέρωση παρουσίασης
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "Mentor - Παρουσίαση εφαρμογής.docx"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-presentation
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 60
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ενημέρωση εγγράφου
+        run: python docs/update_presentation.py
+      - name: Commit αν άλλαξε
+        run: |
+          if git diff --quiet; then echo "Καμία αλλαγή"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add "Mentor - Παρουσίαση εφαρμογής.docx"
+          git commit -m "Αυτόματη ενημέρωση παρουσίασης [skip ci]"
+          git push
