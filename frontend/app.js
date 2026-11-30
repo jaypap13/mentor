@@ -43,6 +43,7 @@ function showScreen(name) {
     name = "home";
   }
   if (state.screen === "chat" && name !== "chat") stopChatPolling();
+  if (state.screen === "music" && name !== "music") stopMixer();
   state.screen = name; document.body.dataset.screen = name;
   SCREEN_IDS.forEach((id) => { const el = document.getElementById(`screen-${id}`); if (el) el.hidden = id !== name; });
   document.getElementById("top-bar").style.display = NO_TOPBAR_SCREENS.includes(name) ? "none" : "flex";
@@ -61,6 +62,7 @@ function showScreen(name) {
   window.scrollTo(0, 0);
   if (name === "home") { applyCoachAvatar(); maybeShowInstallPrompt(); if (COACH_NUDGES_ENABLED) loadCoachNudge(); renderHomeBalance(); }
   if (name === "coach") openCoach();
+  if (name === "self-massage" && !smState.running && !smState.done) showSmStep();
   if (name === "weekly") loadWeekly();
 }
 // Κάτω μπάρα: παντού μέσα στην εφαρμογή, εκτός από σύνδεση / εισαγωγή / νομικά.
@@ -401,17 +403,53 @@ document.getElementById("cp-dismiss-btn").addEventListener("click", () => { docu
 document.getElementById("delete-goal-btn").addEventListener("click", () => { if (state.currentGoalId) deleteGoal(state.currentGoalId); });
 
 const BREATHING_TECHNIQUES = {
-  "478": { title: "Αναπνοή 4-7-8", subtitle: "Εισπνοή 4\" — Κράτημα 7\" — Εκπνοή 8\".", phases: [{name:"Εισπνοή",dur:4,r:90},{name:"Κράτημα",dur:7,r:90},{name:"Εκπνοή",dur:8,r:42}] },
-  "box": { title: "Box Breathing", subtitle: "4-4-4-4.", phases: [{name:"Εισπνοή",dur:4,r:90},{name:"Κράτημα",dur:4,r:90},{name:"Εκπνοή",dur:4,r:42},{name:"Κράτημα",dur:4,r:42}] },
-  "sigh": { title: "Physiological Sigh", subtitle: "Διπλή εισπνοή, αργή εκπνοή.", phases: [{name:"Εισπνοή",dur:2,r:75},{name:"Δεύτερη εισπνοή",dur:1,r:90},{name:"Αργή εκπνοή",dur:6,r:42}] },
+  "478": { title: "Αναπνοή 4-7-8", subtitle: "Εισπνοή 4\" — Κράτημα 7\" — Εκπνοή 8\".", phases: [{name:"Εισπνοή",dur:4,r:90,hint:"από τη μύτη"},{name:"Κράτημα",dur:7,r:90,hint:"ήρεμα, χωρίς να σφίγγεσαι"},{name:"Εκπνοή",dur:8,r:42,hint:"από το στόμα, σαν να σβήνεις ένα κερί"}] },
+  "box": { title: "Box Breathing", subtitle: "4-4-4-4.", phases: [{name:"Εισπνοή",dur:4,r:90,hint:"από τη μύτη"},{name:"Κράτημα",dur:4,r:90,hint:"με γεμάτα πνευμόνια"},{name:"Εκπνοή",dur:4,r:42,hint:"αργά, μέχρι τέλους"},{name:"Κράτημα",dur:4,r:42,hint:"με άδεια πνευμόνια"}] },
+  "sigh": { title: "Physiological Sigh", subtitle: "Διπλή εισπνοή, αργή εκπνοή.", phases: [{name:"Εισπνοή",dur:2,r:75,hint:"γέμισε τα πνευμόνια"},{name:"Δεύτερη εισπνοή",dur:1,r:90,hint:"και μια μικρή ακόμα!"},{name:"Αργή εκπνοή",dur:6,r:42,hint:"άφησέ τα όλα έξω, αργά"}] },
 };
 document.querySelectorAll("#screen-breathing-select [data-technique]").forEach((c) => c.addEventListener("click", () => { state.selectedBreathingTechnique = c.dataset.technique; stopBreathing(); applyBreathingTechnique(); showScreen("breathing"); }));
-function applyBreathingTechnique() { const t = BREATHING_TECHNIQUES[state.selectedBreathingTechnique]; document.getElementById("breath-title").textContent = t.title; document.getElementById("breath-subtitle").textContent = t.subtitle; }
+function applyBreathingTechnique() { const t = BREATHING_TECHNIQUES[state.selectedBreathingTechnique]; document.getElementById("breath-title").textContent = t.title; document.getElementById("breath-subtitle").textContent = t.subtitle; renderBreathShape(); }
+// Σχήμα κάθε τεχνικής: ένα κομμάτι διαδρομής ανά φάση (με τη σειρά των phases) + ετικέτες.
+const BREATH_SHAPES = {
+  "478": { segs: ["M20 220 L135 20", "M135 20 L250 220", "M250 220 L20 220"], outline: "M20 220 L135 20 L250 220 Z", count: [135, 168],
+    labels: [["ΕΙΣΠΝΟΗ 4", 58, 112, -60], ["ΚΡΑΤΗΜΑ 7", 212, 112, 60], ["ΕΚΠΝΟΗ 8", 135, 238, 0]] },
+  "box": { segs: ["M35 220 V24", "M35 24 H235", "M235 24 V220", "M235 220 H35"], outline: "M35 24 H235 V220 H35 Z", count: [135, 142],
+    labels: [["ΕΙΣΠΝΟΗ", 20, 120, -90], ["ΚΡΑΤΗΜΑ", 135, 4, 0], ["ΕΚΠΝΟΗ", 250, 120, 90], ["ΚΡΑΤΗΜΑ", 135, 238, 0]] },
+  "sigh": { segs: ["M10 200 Q40 100 70 125", "M70 125 Q90 70 110 68", "M110 68 Q190 80 260 200"], outline: null, count: [190, 150],
+    labels: [["1η", 30, 140, 0], ["2η", 76, 92, 0], ["ΑΡΓΗ ΕΚΠΝΟΗ", 205, 112, 0]] },
+};
+let breathAnim = null;
+function renderBreathShape() {
+  const svg = document.getElementById("breath-svg"); if (!svg) return;
+  const sh = BREATH_SHAPES[state.selectedBreathingTechnique];
+  svg.innerHTML = (sh.outline ? `<path d="${sh.outline}" class="bs-fill"></path>` : "")
+    + sh.segs.map((d) => `<path d="${d}" class="bs-track"></path>`).join("")
+    + sh.segs.map((d, i) => `<path d="${d}" class="bs-done" data-seg="${i}"></path>`).join("")
+    + sh.labels.map(([t, x, y, r], i) => `<text x="${x}" y="${y}" class="bs-label" data-label="${i}" text-anchor="middle" transform="rotate(${r} ${x} ${y})">${t}</text>`).join("")
+    + `<circle r="10" class="bs-dot" id="breath-dot"></circle>`;
+  const cnt = document.getElementById("breath-count");
+  cnt.style.left = `${(sh.count[0] / 270) * 100}%`; cnt.style.top = `${(sh.count[1] / 240) * 100}%`;
+  svg.querySelectorAll(".bs-done").forEach((p) => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; });
+  placeBreathDot(0, 0);
+}
+function placeBreathDot(seg, frac) {
+  const svg = document.getElementById("breath-svg"); const p = svg && svg.querySelector(`.bs-done[data-seg="${seg}"]`); if (!p) return;
+  const L = p.getTotalLength(); const pt = p.getPointAtLength(L * frac);
+  const dot = document.getElementById("breath-dot"); dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y);
+  svg.querySelectorAll(".bs-done").forEach((q) => { const i = +q.dataset.seg; const Lq = q.getTotalLength(); q.style.strokeDashoffset = i < seg ? 0 : i === seg ? Lq * (1 - frac) : Lq; });
+  svg.querySelectorAll(".bs-label").forEach((t) => t.classList.toggle("on", +t.dataset.label === seg && breathState.running));
+}
+function animateBreathSegment(seg, dur) {
+  cancelAnimationFrame(breathAnim); const t0 = performance.now();
+  const step = (now) => { const f = Math.min(1, (now - t0) / (dur * 1000)); placeBreathDot(seg, f); if (f < 1 && breathState.running) breathAnim = requestAnimationFrame(step); };
+  breathAnim = requestAnimationFrame(step);
+}
 let breathState = { running:false, phaseIndex:0, timer:null, cycles:0 };
 function currentBreathPattern() { return BREATHING_TECHNIQUES[state.selectedBreathingTechnique].phases; }
 function runBreathPhase() {
-  const pattern = currentBreathPattern(); const phase = pattern[breathState.phaseIndex]; const circle = document.getElementById("breath-circle");
-  document.getElementById("breath-phase").textContent = phase.name; circle.style.transition = `r ${phase.dur}s linear`; circle.setAttribute("r", phase.r);
+  const pattern = currentBreathPattern(); const phase = pattern[breathState.phaseIndex];
+  document.getElementById("breath-phase").textContent = phase.name; document.getElementById("breath-hint").textContent = phase.hint || "";
+  animateBreathSegment(breathState.phaseIndex, phase.dur);
   let cd = phase.dur; document.getElementById("breath-count").textContent = cd;
   clearInterval(breathState.timer);
   breathState.timer = setInterval(() => {
@@ -421,8 +459,9 @@ function runBreathPhase() {
   }, 1000);
 }
 function startBreathing() { breathState.running=true; breathState.phaseIndex=0; document.getElementById("breath-toggle-icon").className="ti ti-player-pause"; document.getElementById("breath-toggle-text").textContent="Παύση"; runBreathPhase(); logRelaxationSession("breathing", state.selectedBreathingTechnique); rememberRest({ kind: "breathing", technique: state.selectedBreathingTechnique }); }
-function stopBreathing() { breathState.running=false; clearInterval(breathState.timer); document.getElementById("breath-toggle-icon").className="ti ti-player-play"; document.getElementById("breath-toggle-text").textContent="Έναρξη"; document.getElementById("breath-phase").textContent="Πάτα Έναρξη"; document.getElementById("breath-count").textContent=""; breathState.cycles=0; document.getElementById("breath-cycles").textContent="Κύκλοι: 0"; const c=document.getElementById("breath-circle"); if(c){c.style.transition="r 0.5s ease"; c.setAttribute("r",42);} }
+function stopBreathing() { breathState.running=false; clearInterval(breathState.timer); document.getElementById("breath-toggle-icon").className="ti ti-player-play"; document.getElementById("breath-toggle-text").textContent="Έναρξη"; document.getElementById("breath-phase").textContent="Πάτα Έναρξη"; document.getElementById("breath-count").textContent=""; breathState.cycles=0; document.getElementById("breath-cycles").textContent="Κύκλοι: 0"; document.getElementById("breath-hint").textContent=""; cancelAnimationFrame(breathAnim); placeBreathDot(0, 0); }
 document.getElementById("breath-toggle").addEventListener("click", () => { if (breathState.running) stopBreathing(); else startBreathing(); });
+renderBreathShape();
 
 const PMR_STEPS = [
   {region:"pmr-region-face",name:"Πρόσωπο",tense:"Σύσφιξε μάτια & σαγόνι",relax:"Χαλάρωσε το πρόσωπο"},
@@ -473,29 +512,66 @@ PMR_STEPS.forEach((step, i) => {
 });
 
 const SELF_MASSAGE_STEPS = [
-  {name:"Λαιμός",instruction:"Απαλοί κυκλικοί μασάζ στον λαιμό.",dur:30},
-  {name:"Ώμοι",instruction:"Πίεσε τον μυ ανάμεσα σε ώμο-λαιμό.",dur:30},
-  {name:"Κρόταφοι",instruction:"Κυκλικές πιέσεις στους κροτάφους.",dur:20},
-  {name:"Παλάμες",instruction:"Πίεσε το κέντρο της παλάμης.",dur:20},
+  {name:"Λαιμός",instruction:"Απαλοί κυκλικοί μασάζ στον λαιμό.",dur:30,regions:["shoulders"]},
+  {name:"Ώμοι",instruction:"Πίεσε τον μυ ανάμεσα σε ώμο-λαιμό.",dur:30,regions:["shoulders"]},
+  {name:"Κρόταφοι",instruction:"Κυκλικές πιέσεις στους κροτάφους.",dur:20,regions:["face"]},
+  {name:"Παλάμες",instruction:"Πίεσε το κέντρο της παλάμης.",dur:20,regions:["armL","armR"]},
 ];
-let smState = { running:false, stepIndex:0, timer:null };
+const SM_PRESSURE_HINTS = { 1: "Απαλά: μόνο με τις άκρες των δαχτύλων.", 2: "Μέτρια: νιώθεις την πίεση, αλλά είναι ευχάριστη.", 3: "Δυνατά: πιο βαθιά, αλλά ποτέ μέχρι να πονέσεις." };
+function smPressure() { const v = Number(lsGet("mentor_sm_pressure")); return v >= 1 && v <= 3 ? v : 2; }
+function renderSmPressure() {
+  const v = smPressure();
+  document.querySelectorAll(".sm-pressure-btn").forEach((b) => { const on = +b.dataset.pressure === v; b.classList.toggle("active", on); b.setAttribute("aria-checked", on ? "true" : "false"); b.style.setProperty("--lvl", b.dataset.pressure); });
+  document.getElementById("sm-pressure-hint").textContent = SM_PRESSURE_HINTS[v];
+}
+document.querySelectorAll(".sm-pressure-btn").forEach((b) => b.addEventListener("click", () => { lsSet("mentor_sm_pressure", b.dataset.pressure); renderSmPressure(); }));
+// Δείχνει το τρέχον βήμα (πριν ή κατά τη διάρκεια της άσκησης).
+function showSmStep() {
+  const i = smState.stepIndex, step = SELF_MASSAGE_STEPS[i], last = i === SELF_MASSAGE_STEPS.length - 1;
+  document.getElementById("sm-step-title").textContent = step.name;
+  document.getElementById("sm-step-counter").textContent = `Βήμα ${i + 1} από ${SELF_MASSAGE_STEPS.length}`;
+  document.getElementById("sm-step-instruction").textContent = step.instruction;
+  document.querySelectorAll(".sm-reg").forEach((r) => r.classList.toggle("on", step.regions.includes(r.id.replace("sm-reg-", ""))));
+  document.getElementById("sm-progress-fill").style.width = `${(i / SELF_MASSAGE_STEPS.length) * 100}%`;
+  document.getElementById("sm-next-text").textContent = last ? "Τέλος" : "Επόμενο";
+  document.getElementById("sm-next").hidden = false;
+  if (!smState.running) { smState.remaining = step.dur; document.getElementById("sm-step-count").textContent = ""; document.getElementById("sm-toggle-icon").className = "ti ti-player-play"; document.getElementById("sm-toggle-text").textContent = `Ξεκίνα ${step.dur}″`; }
+  renderSmPressure();
+}
+let smState = { running:false, stepIndex:0, timer:null, remaining:0, done:false };
 function runSmStep() {
   rememberRest({ kind: "massage", step: smState.stepIndex });
-  const step = SELF_MASSAGE_STEPS[smState.stepIndex]; document.getElementById("sm-step-counter").textContent = `Βήμα ${smState.stepIndex+1}/${SELF_MASSAGE_STEPS.length}`; document.getElementById("sm-step-title").textContent = step.name; document.getElementById("sm-step-instruction").textContent = step.instruction;
-  let cd = step.dur; document.getElementById("sm-step-count").textContent = cd; document.getElementById("sm-progress-fill").style.width = `${(smState.stepIndex/SELF_MASSAGE_STEPS.length)*100}%`;
+  smState.running = true; smState.done = false;
+  const step = SELF_MASSAGE_STEPS[smState.stepIndex];
+  if (!smState.remaining || smState.remaining > step.dur) smState.remaining = step.dur;
+  showSmStep();
+  document.getElementById("sm-toggle-icon").className = "ti ti-player-pause"; document.getElementById("sm-toggle-text").textContent = "Παύση";
+  document.getElementById("sm-step-count").textContent = smState.remaining;
   clearInterval(smState.timer);
-  smState.timer = setInterval(() => { cd--; if (cd>0) document.getElementById("sm-step-count").textContent=cd; else { clearInterval(smState.timer); smState.stepIndex++; if (smState.stepIndex>=SELF_MASSAGE_STEPS.length) finishSm(); else if (smState.running) runSmStep(); } }, 1000);
+  smState.timer = setInterval(() => {
+    smState.remaining--;
+    if (smState.remaining > 0) { document.getElementById("sm-step-count").textContent = smState.remaining; return; }
+    clearInterval(smState.timer); smState.stepIndex++; smState.remaining = 0;
+    if (smState.stepIndex >= SELF_MASSAGE_STEPS.length) finishSm(); else runSmStep();
+  }, 1000);
 }
-function finishSm() { smState.running=false; clearInterval(smState.timer); document.getElementById("sm-step-title").textContent="Ολοκληρώθηκε"; document.getElementById("sm-step-instruction").textContent="Πάρε μια βαθιά αναπνοή."; document.getElementById("sm-step-count").textContent=""; document.getElementById("sm-progress-fill").style.width="100%"; document.getElementById("sm-toggle-icon").className="ti ti-player-play"; document.getElementById("sm-toggle-text").textContent="Ξανά"; document.getElementById("sm-step-counter").textContent=""; document.getElementById("sm-next").hidden=true; logRelaxationSession("muscle-relaxation","self-massage"); rememberRest({ kind: "massage", done: true }); }
-function startSm() { smState.running=true; smState.stepIndex=0; document.getElementById("sm-toggle-icon").className="ti ti-player-pause"; document.getElementById("sm-toggle-text").textContent="Παύση"; document.getElementById("sm-next").hidden=false; runSmStep(); }
-function stopSm() { smState.running=false; clearInterval(smState.timer); document.getElementById("sm-toggle-icon").className="ti ti-player-play"; document.getElementById("sm-toggle-text").textContent="Έναρξη"; document.getElementById("sm-step-title").textContent="Πάτα Έναρξη"; document.getElementById("sm-step-instruction").textContent=""; document.getElementById("sm-step-count").textContent=""; document.getElementById("sm-progress-fill").style.width="0%"; document.getElementById("sm-step-counter").textContent=""; document.getElementById("sm-next").hidden=true; smState.stepIndex=0; }
-document.getElementById("sm-toggle").addEventListener("click", () => { if (smState.running) stopSm(); else startSm(); });
-document.getElementById("sm-next").addEventListener("click", () => {
-  if (!smState.running) return;
-  clearInterval(smState.timer);
-  smState.stepIndex++;
-  if (smState.stepIndex >= SELF_MASSAGE_STEPS.length) finishSm(); else runSmStep();
+function finishSm() { smState.running=false; smState.done=true; clearInterval(smState.timer); smState.stepIndex=0; smState.remaining=0; document.getElementById("sm-step-title").textContent="Ολοκληρώθηκε"; document.getElementById("sm-step-counter").textContent=""; document.getElementById("sm-step-instruction").textContent="Πάρε μια βαθιά αναπνοή."; document.querySelectorAll(".sm-reg").forEach((r)=>r.classList.remove("on")); document.getElementById("sm-step-count").textContent=""; document.getElementById("sm-progress-fill").style.width="100%"; document.getElementById("sm-toggle-icon").className="ti ti-player-play"; document.getElementById("sm-toggle-text").textContent="Ξανά"; document.getElementById("sm-next").hidden=true; logRelaxationSession("muscle-relaxation","self-massage"); rememberRest({ kind: "massage", done: true }); }
+function startSm() { smState.stepIndex=0; smState.remaining=0; runSmStep(); }
+function pauseSm() { smState.running=false; clearInterval(smState.timer); document.getElementById("sm-toggle-icon").className="ti ti-player-play"; document.getElementById("sm-toggle-text").textContent="Συνέχεια"; }
+function stopSm() { smState.running=false; smState.done=false; clearInterval(smState.timer); smState.stepIndex=0; smState.remaining=0; showSmStep(); }
+document.getElementById("sm-toggle").addEventListener("click", () => {
+  if (smState.running) return pauseSm();
+  if (smState.done) { smState.done = false; return startSm(); }
+  runSmStep();  // ξεκινά ή συνεχίζει το τρέχον βήμα
 });
+// Το «Επόμενο» υπάρχει από την αρχή: πηγαίνει στο επόμενο βήμα, είτε τρέχει η άσκηση είτε όχι.
+document.getElementById("sm-next").addEventListener("click", () => {
+  clearInterval(smState.timer); smState.remaining = 0;
+  if (smState.stepIndex >= SELF_MASSAGE_STEPS.length - 1) return finishSm();
+  smState.stepIndex++;
+  if (smState.running) runSmStep(); else showSmStep();
+});
+stopSm();
 
 const MUSIC_CATEGORIES = {
   heartbeat: { title:"Heart Beat", subtitle:"Ρυθμικός παλμός — σε καθησυχάζει.", needsHeadphones:false, youtubeId:"i4ZwYINg9_A", youtubeLabel:"Healing 60 BPM Meditation Music", spotifyId:"5uGvGVwBNIiYgrqsE53hH0", spotifyLabel:"Womb Heartbeat Sound (10 Hours)" },
@@ -512,7 +588,84 @@ function applyMusicCategory() {
   ["youtube", "spotify"].forEach((p) => (state.embedsAllowed[p] ? loadMusicEmbed(p) : resetMusicEmbed(p)));
   logRelaxationSession("music", state.selectedMusicCategory);
   rememberRest({ kind: "music", technique: state.selectedMusicCategory });
+  document.getElementById("music-now-cover").className = `music-now-cover cover-${{ heartbeat: "heart", alpha: "alpha", theta: "theta", binaural: "binaural" }[state.selectedMusicCategory]}`;
+  document.getElementById("mixer-save-sub").textContent = "Θα το βρίσκεις έτοιμο εδώ";
+  renderMixer();
 }
+
+// ── Ήχοι φύσης στο φόντο ──
+// Φτιάχνονται μέσα στην εφαρμογή με Web Audio (όχι αρχεία από το internet), ώστε να παίζουν μαζί με YouTube/Spotify.
+const MIXER_SOUNDS = ["rain", "waves", "fire", "birds"];
+let mixerCtx = null; const mixerNodes = {};
+function mixerKey() { return "mentor_mix_" + ((state.currentProfile && state.currentProfile.id) || "guest") + "_" + state.selectedMusicCategory; }
+function mixerNoise(ctx, brown) {
+  const len = ctx.sampleRate * 3, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); let last = 0;
+  for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; return src;
+}
+function mixerStart(name, vol) {
+  if (!mixerCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; mixerCtx = new AC(); }
+  if (mixerCtx.state === "suspended") mixerCtx.resume();
+  if (mixerNodes[name]) return mixerSetVol(name, vol);
+  const ctx = mixerCtx, out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination);
+  const n = { out, stops: [], timers: [] };
+  if (name === "rain") {
+    const src = mixerNoise(ctx, false), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    hp.type = "highpass"; hp.frequency.value = 900; lp.type = "lowpass"; lp.frequency.value = 7000; g.gain.value = 0.35;
+    src.connect(hp).connect(lp).connect(g).connect(out); src.start(); n.stops.push(src);
+  } else if (name === "waves") {
+    const src = mixerNoise(ctx, false), lp = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lfoGain = ctx.createGain();
+    lp.type = "lowpass"; lp.frequency.value = 500; g.gain.value = 0.35; lfo.frequency.value = 0.09; lfoGain.gain.value = 0.3;
+    lfo.connect(lfoGain).connect(g.gain); src.connect(lp).connect(g).connect(out); src.start(); lfo.start(); n.stops.push(src, lfo);
+  } else if (name === "fire") {
+    const src = mixerNoise(ctx, true), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    lp.type = "lowpass"; lp.frequency.value = 600; g.gain.value = 0.5; src.connect(lp).connect(g).connect(out); src.start(); n.stops.push(src);
+    n.timers.push(setInterval(() => {  // τριξίματα
+      if (Math.random() > 0.55) return; const t = ctx.currentTime, b = mixerNoise(ctx, false), bp = ctx.createBiquadFilter(), e = ctx.createGain();
+      bp.type = "bandpass"; bp.frequency.value = 1500 + Math.random() * 2500; e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.5 * Math.random() + 0.1, t + 0.005); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      b.connect(bp).connect(e).connect(out); b.start(t); b.stop(t + 0.08);
+    }, 120));
+  } else if (name === "birds") {
+    n.timers.push(setInterval(() => {
+      if (Math.random() > 0.35) return; const t0 = ctx.currentTime, base = 2200 + Math.random() * 1500, notes = 2 + Math.floor(Math.random() * 4);
+      for (let k = 0; k < notes; k++) {
+        const t = t0 + k * 0.13, o = ctx.createOscillator(), e = ctx.createGain(); o.type = "sine";
+        o.frequency.setValueAtTime(base, t); o.frequency.exponentialRampToValueAtTime(base * (1.25 + Math.random() * 0.3), t + 0.08);
+        e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.12, t + 0.02); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+        o.connect(e).connect(out); o.start(t); o.stop(t + 0.12);
+      }
+    }, 700));
+  }
+  mixerNodes[name] = n; mixerSetVol(name, vol);
+}
+function mixerSetVol(name, vol) { const n = mixerNodes[name]; if (n && mixerCtx) n.out.gain.setTargetAtTime((vol / 100) * 0.8, mixerCtx.currentTime, 0.15); }
+function mixerStop(name) { const n = mixerNodes[name]; if (!n) return; n.timers.forEach(clearInterval); n.stops.forEach((x) => { try { x.stop(); } catch (e) {} }); n.out.disconnect(); delete mixerNodes[name]; }
+function stopMixer() { MIXER_SOUNDS.forEach(mixerStop); renderMixer(); }
+function mixerTile(name) { return document.querySelector(`.mixer-tile[data-sound="${name}"]`); }
+function renderMixer() {
+  MIXER_SOUNDS.forEach((name) => {
+    const tile = mixerTile(name); if (!tile) return; const on = Boolean(mixerNodes[name]), vol = tile.querySelector(".mixer-vol").value;
+    tile.classList.toggle("on", on); tile.querySelector(".mixer-pct").textContent = on ? `${vol}%` : "+";
+  });
+  let saved = null; try { saved = JSON.parse(lsGet(mixerKey()) || "null"); } catch (e) {}
+  document.getElementById("mixer-play-saved").hidden = !saved || !Object.keys(saved).length || MIXER_SOUNDS.some((x) => mixerNodes[x]);
+}
+document.querySelectorAll(".mixer-tile").forEach((tile) => {
+  const name = tile.dataset.sound, range = tile.querySelector(".mixer-vol");
+  tile.querySelector(".mixer-toggle").addEventListener("click", () => { if (mixerNodes[name]) mixerStop(name); else mixerStart(name, +range.value); renderMixer(); });
+  range.addEventListener("input", () => { if (mixerNodes[name]) mixerSetVol(name, +range.value); renderMixer(); });
+});
+document.getElementById("mixer-save").addEventListener("click", () => {
+  const mix = {}; MIXER_SOUNDS.forEach((x) => { if (mixerNodes[x]) mix[x] = +mixerTile(x).querySelector(".mixer-vol").value; });
+  lsSet(mixerKey(), JSON.stringify(mix));
+  document.getElementById("mixer-save-sub").textContent = Object.keys(mix).length ? "Αποθηκεύτηκε για αυτή την κατηγορία ✓" : "Άνοιξε πρώτα κάποιον ήχο";
+  renderMixer();
+});
+document.getElementById("mixer-play-saved").addEventListener("click", () => {
+  let saved = {}; try { saved = JSON.parse(lsGet(mixerKey()) || "{}"); } catch (e) {}
+  Object.entries(saved).forEach(([x, v]) => { const t = mixerTile(x); if (t) { t.querySelector(".mixer-vol").value = v; mixerStart(x, v); } });
+  renderMixer();
+});
 // YouTube και Spotify φορτώνουν μόνο αφού ο χρήστης πατήσει «Αναπαραγωγή» (πριν από αυτό δεν
 // στέλνεται τίποτα σε αυτούς). Το YouTube μέσω youtube-nocookie.com. «Αναπαραγωγή» ισχύει μέχρι
 // να κλείσει η εφαρμογή· «Να φορτώνει πάντα» αποθηκεύεται στη συσκευή και αλλάζει από το προφίλ (Cookies).
@@ -581,7 +734,7 @@ document.getElementById("rest-continue").addEventListener("click", () => {
   }
   if (last.kind === "massage") {
     showScreen("self-massage");
-    if (!last.done && last.step > 0) { stopSm(); startSm(); clearInterval(smState.timer); smState.stepIndex = last.step; runSmStep(); }
+    stopSm(); if (!last.done && last.step > 0) { smState.stepIndex = Math.min(last.step, SELF_MASSAGE_STEPS.length - 1); showSmStep(); }
   }
 });
 // Αναπνοή: πρώτα ο σκοπός· η λίστα με τις τεχνικές ανοίγει από το link.

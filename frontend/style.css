@@ -1086,3 +1086,64 @@ body.has-tabbar[data-screen="profile-edit"]:has(#pf-savebar:not([hidden])) .help
 .cover-alpha { background: linear-gradient(160deg, #4d8272, #8dbfae); }
 .cover-heart { background: linear-gradient(160deg, #c96f3a, #efb48a); }
 .cover-binaural { background: linear-gradient(160deg, #5a4a7a, #9a88c0); }
+
+/* ── Αναπνοή: σχήμα με κουκκίδα ── */
+.breath-shape-wrap { position: relative; width: 100%; max-width: 300px; margin: 22px auto 6px; aspect-ratio: 270 / 240; }
+.breath-svg { width: 100%; height: 100%; overflow: visible; }
+.bs-fill { fill: var(--surface); stroke: none; opacity: .75; }
+.bs-track { fill: none; stroke: #b9d2c9; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.bs-done { fill: none; stroke: var(--accent-strong); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.bs-dot { fill: #e8805f; stroke: #fff; stroke-width: 4; }
+.bs-label { font-size: 12px; font-weight: 700; letter-spacing: .04em; fill: #8b948c; transition: fill .3s; }
+.bs-label.on { fill: #e8805f; }
+.breath-shape-wrap #breath-count { margin-top: 0; }
+.breath-big-count { position: absolute; transform: translate(-50%, -50%); font-size: 56px; font-weight: 300; letter-spacing: -.04em; line-height: 1; color: var(--text); pointer-events: none; }
+.breath-phase-text { text-align: center; margin: 10px 0 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.breath-phase-text #breath-phase { font-size: 24px; font-weight: 800; letter-spacing: -.01em; max-width: none; line-height: 1.2; }
+.breath-phase-text small { font-size: 14px; color: var(--text-secondary); min-height: 1.3em; }
+
+/* ── Self-massage: πίεση + «Επόμενο» από την αρχή ── */
+.sm-card { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; margin: 14px 0 4px; box-shadow: 0 2px 8px rgba(30, 60, 50, .05); }
+.sm-figure { width: 70px; height: 130px; flex-shrink: 0; }
+.sm-fig-base { fill: #e6d6c4; }
+.sm-reg { fill: transparent; transition: fill .3s; }
+.sm-reg.on { fill: #e8805f; }
+.sm-card-text p { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.sm-pressure-hint { margin-top: 8px !important; font-size: 13px !important; color: var(--text-secondary); }
+.sm-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: var(--text-secondary); margin: 16px 0 8px; }
+.sm-pressure { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sm-pressure-btn { -webkit-appearance: none; appearance: none; font: inherit; color: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; }
+.sm-pressure-btn.active { border-color: var(--accent-strong); box-shadow: 0 0 0 1.5px var(--accent-strong) inset; }
+.sm-pressure-btn strong { font-size: 13.5px; }
+.sm-pressure-btn small { font-size: 11px; color: var(--text-secondary); }
+.sm-bars { display: flex; align-items: flex-end; gap: 3px; height: 22px; margin-bottom: 4px; }
+.sm-bars i { display: block; width: 8px; border-radius: 3px; background: #f1ddd2; }
+.sm-bars i:nth-child(1) { height: 13px; } .sm-bars i:nth-child(2) { height: 18px; } .sm-bars i:nth-child(3) { height: 23px; }
+.sm-pressure-btn[data-pressure="1"] .sm-bars i:nth-child(-n+1), .sm-pressure-btn[data-pressure="2"] .sm-bars i:nth-child(-n+2), .sm-pressure-btn[data-pressure="3"] .sm-bars i { background: #e8805f; }
+.sm-safety { margin: 12px 0 14px; padding: 10px 12px; border-radius: 12px; background: #fbefe8; color: #7a3a28; font-size: 13px; line-height: 1.45; }
+.sm-count { text-align: center; font-size: 30px; font-weight: 300; margin: 8px 0 4px; min-height: 1.2em; }
+.sm-main-btn { width: 100%; justify-content: center; margin-top: 4px; }
+.sm-next-btn { -webkit-appearance: none; appearance: none; font: inherit; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; padding: 13px; border-radius: 14px; border: 1.5px solid var(--accent-strong); background: transparent; color: var(--accent-strong); font-weight: 700; font-size: 15px; cursor: pointer; }
+.sm-next-btn[hidden] { display: none; }
+
+/* ── Μουσική: κάρτα κομματιού + ήχοι φύσης ── */
+.music-now { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 12px; margin: 6px 0 2px; box-shadow: 0 2px 8px rgba(30, 60, 50, .05); }
+.music-now-cover { width: 64px; height: 64px; border-radius: 14px; flex-shrink: 0; }
+.music-now-text { display: flex; flex-direction: column; min-width: 0; }
+.music-now-text h1 { font-size: 20px; margin: 0 0 2px; }
+.music-now-text .muted { font-size: 13px; }
+.mixer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mixer-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; transition: background .2s; }
+.mixer-toggle { -webkit-appearance: none; appearance: none; font: inherit; color: inherit; background: none; border: none; padding: 0; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; text-align: left; cursor: pointer; }
+.mixer-toggle i { font-size: 22px; color: var(--accent-strong); }
+.mixer-toggle strong { font-size: 14px; }
+.mixer-pct { font-size: 12.5px; color: var(--text-secondary); }
+.mixer-vol { width: 100%; accent-color: #fff; display: none; }
+.mixer-tile.on { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+.mixer-tile.on .mixer-toggle i, .mixer-tile.on .mixer-pct { color: #fff; }
+.mixer-tile.on .mixer-vol { display: block; }
+.mixer-save { -webkit-appearance: none; appearance: none; font: inherit; color: inherit; width: 100%; display: flex; align-items: center; justify-content: space-between; text-align: left; margin-top: 12px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; }
+.mixer-save span { display: flex; flex-direction: column; }
+.mixer-save strong { font-size: 14px; } .mixer-save small { font-size: 12.5px; color: var(--text-secondary); }
+.mixer-save i { font-size: 20px; color: var(--accent-strong); }
+.mixer-play-saved { display: block; margin: 10px auto 0; }
