@@ -368,10 +368,26 @@
           <div id="all-goals-list" class="goals-list"></div>
         </div>
         <div id="dashboard-rest-view" hidden>
-          <div class="rest-grid">
-            <button class="rest-card" data-nav="breathing-select"><i class="ti ti-wind"></i><strong>Αναπνοή</strong><span>3 τεχνικές</span></button>
-            <button class="rest-card" data-nav="music-select"><i class="ti ti-music"></i><strong>Μουσική</strong><span>4 κατηγορίες</span></button>
-            <button class="rest-card" data-nav="muscle-select" style="grid-column: span 2;"><i class="ti ti-yoga"></i><strong>Μυϊκή χαλάρωση</strong><span>PMR ή self-massage</span></button>
+          <!-- Βιβλιοθήκη Ανάπαυσης: «Συνέχισε» (από την τελευταία άσκηση σε αυτή τη συσκευή) + κάρτες με εικόνα. -->
+          <button type="button" id="rest-continue" class="rest-continue" hidden>
+            <span class="rest-continue-icon"><i class="ti ti-wind" id="rest-continue-icon"></i></span>
+            <span class="rest-continue-text"><small id="rest-continue-when">Συνέχισε από χθες</small><strong id="rest-continue-title"></strong></span>
+            <span class="rest-continue-play"><i class="ti ti-player-play"></i></span>
+          </button>
+          <p class="rest-lib-label">Βιβλιοθήκη</p>
+          <button type="button" class="rest-lib-card rest-lib-wide" data-nav="breathing-select">
+            <span class="rest-lib-art art-breath"><svg viewBox="0 0 320 110" preserveAspectRatio="none" aria-hidden="true"><circle cx="252" cy="36" r="16" fill="#fff6dc"/><path d="M0 80 C60 60 110 95 170 75 S280 60 320 70 V110 H0Z" fill="#9cc3b5"/><path d="M0 92 C70 80 130 104 200 90 S290 84 320 88 V110 H0Z" fill="#6fa393"/></svg></span>
+            <span class="rest-lib-body"><span class="rest-lib-row"><strong>Αναπνοή</strong><span class="rest-pill">3 τεχνικές</span></span><small>1–5 λεπτά · ηρεμία, ύπνος, εστίαση</small></span>
+          </button>
+          <div class="rest-lib-grid">
+            <button type="button" class="rest-lib-card" data-nav="muscle-select">
+              <span class="rest-lib-art art-body"><svg class="rest-lib-figure" viewBox="0 0 140 260" aria-hidden="true"><path d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z"/></svg></span>
+              <span class="rest-lib-body"><strong>Σώμα</strong><small>PMR · μασάζ</small></span>
+            </button>
+            <button type="button" class="rest-lib-card" data-nav="music-select">
+              <span class="rest-lib-art art-sound" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="rest-lib-body"><strong>Ήχοι</strong><small>4 κατηγορίες</small></span>
+            </button>
           </div>
         </div>
       </div>
@@ -410,9 +426,15 @@
     <section id="screen-breathing-select" class="screen" hidden>
       <div class="page-wrap narrow">
         <button class="back-link" data-nav="rest-hub"><i class="ti ti-arrow-left"></i> Πίσω</button>
-        <h1>Αναπνοή</h1>
-        <p class="muted">Διάλεξε τεχνική.</p>
-        <div class="technique-list">
+        <h1>Τι χρειάζεσαι;</h1>
+        <p class="muted">Διάλεξε και θα ξεκινήσει η σωστή τεχνική.</p>
+        <div class="goal-breath-list">
+          <button type="button" class="goal-breath-card gb-sleep" data-technique="478"><span class="gb-icon"><i class="ti ti-moon"></i></span><span class="gb-text"><strong>Να κοιμηθώ</strong><small>με 4-7-8</small></span><i class="ti ti-chevron-right gb-arrow"></i></button>
+          <button type="button" class="goal-breath-card gb-calm" data-technique="sigh"><span class="gb-icon"><i class="ti ti-heart"></i></span><span class="gb-text"><strong>Να ηρεμήσω τώρα</strong><small>με Physiological Sigh</small></span><i class="ti ti-chevron-right gb-arrow"></i></button>
+          <button type="button" class="goal-breath-card gb-focus" data-technique="box"><span class="gb-icon"><i class="ti ti-sparkles"></i></span><span class="gb-text"><strong>Να συγκεντρωθώ</strong><small>με Box Breathing</small></span><i class="ti ti-chevron-right gb-arrow"></i></button>
+        </div>
+        <button type="button" class="link-btn breath-manual-toggle" id="breath-manual-toggle">Θέλω να διαλέξω τεχνική μόνος/η</button>
+        <div class="technique-list" id="breath-manual-list" hidden>
           <button class="technique-card" data-technique="478"><i class="ti ti-moon"></i><span><strong>4-7-8</strong><small>Βαθιά χαλάρωση</small></span></button>
           <button class="technique-card" data-technique="box"><i class="ti ti-square"></i><span><strong>Box Breathing</strong><small>Ισορροπία & εστίαση</small></span></button>
           <button class="technique-card" data-technique="sigh"><i class="ti ti-bolt"></i><span><strong>Physiological Sigh</strong><small>Άμεση ανακούφιση</small></span></button>
@@ -425,10 +447,12 @@
         <button class="back-link" data-nav="breathing-select"><i class="ti ti-arrow-left"></i> Πίσω</button>
         <h1 id="breath-title">Αναπνοή</h1>
         <p class="muted" id="breath-subtitle">Βάλε βολικά, ξεκίνα όποτε είσαι έτοιμος/η.</p>
-        <div class="breathing-visual">
-          <svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="90" class="ring-outer"></circle><circle id="breath-circle" cx="110" cy="110" r="42" class="ring-fill"></circle></svg>
-          <div class="breathing-label"><span id="breath-phase">Πάτα Έναρξη</span><span id="breath-count"></span></div>
+        <!-- Η κουκκίδα διατρέχει το «σχήμα» της τεχνικής: τρίγωνο (4-7-8), τετράγωνο (Box), καμπύλη (Sigh). -->
+        <div class="breath-shape-wrap">
+          <svg id="breath-svg" class="breath-svg" viewBox="0 0 270 240" aria-hidden="true"></svg>
+          <span id="breath-count" class="breath-big-count"></span>
         </div>
+        <div class="breath-phase-text"><span id="breath-phase">Πάτα Έναρξη</span><small id="breath-hint"></small></div>
         <div class="center-row"><button id="breath-toggle" class="btn-primary"><i class="ti ti-player-play" id="breath-toggle-icon"></i><span id="breath-toggle-text">Έναρξη</span></button></div>
         <p class="center-row muted small" id="breath-cycles">Κύκλοι: 0</p>
       </div>
@@ -438,11 +462,17 @@
       <div class="page-wrap narrow">
         <button class="back-link" data-nav="rest-hub"><i class="ti ti-arrow-left"></i> Πίσω</button>
         <h1>Μουσική</h1>
-        <div class="technique-list">
-          <button class="technique-card" data-music-category="heartbeat"><i class="ti ti-heartbeat"></i><span><strong>Heart Beat</strong><small>Ρυθμικός παλμός — σε καθησυχάζει</small></span></button>
-          <button class="technique-card" data-music-category="alpha"><i class="ti ti-brain"></i><span><strong>Alpha Waves</strong><small>σε ενεργοποιεί</small></span></button>
-          <button class="technique-card" data-music-category="theta"><i class="ti ti-moon-stars"></i><span><strong>Theta Waves</strong><small>βαθύτερη χαλάρωση</small></span></button>
-          <button class="technique-card" data-music-category="binaural"><i class="ti ti-waveform"></i><span><strong>Binaural Beats</strong><small>Μια σταθερή διαφορά συχνότητας που σε εξισορροπεί</small></span></button>
+        <div class="music-filters" role="tablist">
+          <button type="button" class="music-filter active" data-music-filter="all">Όλα</button>
+          <button type="button" class="music-filter" data-music-filter="sleep">Ύπνος</button>
+          <button type="button" class="music-filter" data-music-filter="study">Διάβασμα</button>
+          <button type="button" class="music-filter" data-music-filter="stress">Άγχος</button>
+        </div>
+        <div class="playlist-grid">
+          <button type="button" class="playlist-card" data-music-category="theta" data-tags="sleep"><span class="playlist-cover cover-theta"><span class="playlist-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="playlist-play"><i class="ti ti-player-play"></i></span></span><strong>Βαθύς ύπνος</strong><small>Theta Waves</small></button>
+          <button type="button" class="playlist-card" data-music-category="alpha" data-tags="study"><span class="playlist-cover cover-alpha"><span class="playlist-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="playlist-play"><i class="ti ti-player-play"></i></span></span><strong>Διάβασμα χωρίς σκέψεις</strong><small>Alpha Waves</small></button>
+          <button type="button" class="playlist-card" data-music-category="heartbeat" data-tags="stress sleep"><span class="playlist-cover cover-heart"><span class="playlist-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="playlist-play"><i class="ti ti-player-play"></i></span></span><strong>Καρδιά που ηρεμεί</strong><small>Heart Beat</small></button>
+          <button type="button" class="playlist-card" data-music-category="binaural" data-tags="study stress"><span class="playlist-cover cover-binaural"><span class="playlist-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="playlist-play"><i class="ti ti-player-play"></i></span></span><strong>Εστίαση &amp; ισορροπία</strong><small>Binaural Beats</small></button>
         </div>
       </div>
     </section>
@@ -450,8 +480,11 @@
     <section id="screen-music" class="screen" hidden>
       <div class="page-wrap narrow">
         <button class="back-link" data-nav="music-select"><i class="ti ti-arrow-left"></i> Πίσω</button>
-        <h1 id="music-category-title">Μουσική</h1>
-        <p class="muted" id="music-category-subtitle">Διάλεξε πηγή.</p>
+        <div class="music-now">
+          <span class="music-now-cover" id="music-now-cover"></span>
+          <span class="music-now-text"><h1 id="music-category-title">Μουσική</h1><span class="muted" id="music-category-subtitle">Διάλεξε πηγή.</span></span>
+        </div>
+        <p class="sm-label">Από πού ακούς;</p>
         <div class="music-tabs">
           <button class="music-tab-btn active" data-music-tab="youtube"><i class="ti ti-brand-youtube"></i> YouTube</button>
           <button class="music-tab-btn" data-music-tab="spotify"><i class="ti ti-brand-spotify"></i> Spotify</button>
@@ -464,13 +497,29 @@
           <p class="muted"><strong id="music-spotify-label"></strong></p>
           <div class="spotify-embed-wrap"><div class="embed-placeholder" data-embed="spotify"><i class="ti ti-brand-spotify"></i><p>Αυτό το περιεχόμενο φορτώνεται από το Spotify, που μπορεί να χρησιμοποιήσει cookies.</p><div class="embed-placeholder-actions"><button type="button" class="btn-small embed-play-btn">Αναπαραγωγή</button><button type="button" class="link-btn embed-always-btn">Να φορτώνει πάντα</button></div></div><iframe id="spotify-iframe" src="" width="100%" height="380" frameborder="0" loading="lazy" hidden></iframe></div>
         </div>
+        <p class="sm-label">Πρόσθεσε στο φόντο</p>
+        <div class="mixer-grid">
+          <div class="mixer-tile" data-sound="rain"><button type="button" class="mixer-toggle"><i class="ti ti-cloud-rain"></i><strong>Βροχή</strong><span class="mixer-pct">+</span></button><input type="range" min="0" max="100" value="60" class="mixer-vol" aria-label="Ένταση βροχής"></div>
+          <div class="mixer-tile" data-sound="waves"><button type="button" class="mixer-toggle"><i class="ti ti-ripple"></i><strong>Κύματα</strong><span class="mixer-pct">+</span></button><input type="range" min="0" max="100" value="60" class="mixer-vol" aria-label="Ένταση κυμάτων"></div>
+          <div class="mixer-tile" data-sound="fire"><button type="button" class="mixer-toggle"><i class="ti ti-flame"></i><strong>Τζάκι</strong><span class="mixer-pct">+</span></button><input type="range" min="0" max="100" value="60" class="mixer-vol" aria-label="Ένταση τζακιού"></div>
+          <div class="mixer-tile" data-sound="birds"><button type="button" class="mixer-toggle"><i class="ti ti-feather"></i><strong>Πουλιά</strong><span class="mixer-pct">+</span></button><input type="range" min="0" max="100" value="60" class="mixer-vol" aria-label="Ένταση πουλιών"></div>
+        </div>
+        <button type="button" class="mixer-save" id="mixer-save"><span><strong>Αποθήκευσε το μείγμα</strong><small id="mixer-save-sub">Θα το βρίσκεις έτοιμο εδώ</small></span><i class="ti ti-heart"></i></button>
+        <button type="button" class="link-btn mixer-play-saved" id="mixer-play-saved" hidden><i class="ti ti-player-play"></i> Παίξε το μείγμα μου</button>
       </div>
     </section>
 
     <section id="screen-muscle-select" class="screen" hidden>
       <div class="page-wrap narrow">
         <button class="back-link" data-nav="rest-hub"><i class="ti ti-arrow-left"></i> Πίσω</button>
-        <h1>Μυϊκή χαλάρωση</h1>
+        <h1>Πού βρίσκεσαι;</h1>
+        <p class="muted">Οι ασκήσεις προσαρμόζονται στον χώρο.</p>
+        <div class="place-list">
+          <div class="place-card place-office"><div class="place-text"><strong>Στο γραφείο</strong><small>Χωρίς να σηκωθείς · κανείς δεν θα το προσέξει</small><div class="place-actions"><button type="button" class="place-chip" data-muscle-go="pmr-arms">PMR χεριών</button><button type="button" class="place-chip" data-muscle-go="massage">Μασάζ αυχένα</button></div></div><svg class="place-figure" viewBox="0 0 140 260" aria-hidden="true"><path d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z"/></svg></div>
+          <div class="place-card place-bed"><div class="place-text"><strong>Στο κρεβάτι</strong><small>Πριν τον ύπνο · ξαπλωμένος/η</small><div class="place-actions"><button type="button" class="place-chip" data-muscle-go="pmr">PMR όλου του σώματος</button></div></div><svg class="place-figure" viewBox="0 0 140 260" aria-hidden="true"><path d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z"/></svg></div>
+          <div class="place-card place-study"><div class="place-text"><strong>Μετά από πολύ διάβασμα</strong><small>Μάτια, αυχένας, ώμοι</small><div class="place-actions"><button type="button" class="place-chip" data-muscle-go="massage">Μασάζ προσώπου &amp; ώμων</button></div></div><svg class="place-figure" viewBox="0 0 140 260" aria-hidden="true"><path d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z"/></svg></div>
+        </div>
+        <p class="rest-lib-label">Όλες οι ασκήσεις</p>
         <div class="technique-list">
           <button class="technique-card" data-nav="pmr"><i class="ti ti-yoga"></i><span><strong>PMR</strong></span></button>
           <button class="technique-card" data-nav="self-massage"><i class="ti ti-hand-stop"></i><span><strong>Self-massage</strong></span></button>
@@ -537,14 +586,23 @@
     <section id="screen-self-massage" class="screen" hidden>
       <div class="page-wrap narrow">
         <button class="back-link" data-nav="muscle-select"><i class="ti ti-arrow-left"></i> Πίσω</button>
-        <h1>Self-massage</h1>
-        <div class="center-col" style="margin-top:24px;"><p id="sm-step-title">Πάτα Έναρξη</p><p id="sm-step-instruction" class="muted"></p><p id="sm-step-count"></p></div>
-        <div class="progress-track"><div id="sm-progress-fill" class="progress-fill"></div></div>
-        <div class="center-row">
-          <button id="sm-toggle" class="btn-primary"><i class="ti ti-player-play" id="sm-toggle-icon"></i><span id="sm-toggle-text">Έναρξη</span></button>
-          <button id="sm-next" class="btn-primary" hidden style="background:var(--surface); color:var(--text); border:1px solid var(--border);"><i class="ti ti-player-track-next"></i> Επόμενο</button>
+        <h1 id="sm-step-title">Self-massage</h1>
+        <p class="muted small" id="sm-step-counter"></p>
+        <div class="sm-card">
+          <svg class="sm-figure" viewBox="0 0 140 260" aria-hidden="true"><defs><clipPath id="sm-c-face"><path d="M0,0 H140 V37 H0 Z"></path></clipPath><clipPath id="sm-c-shoulders"><path d="M0,37 H140 V74 H110 Q102,65 94,66 C92,86 84,94 70,90 C56,94 48,86 46,66 Q38,65 30,74 H0 Z"></path></clipPath><clipPath id="sm-c-torso"><path d="M46,66 C48,86 56,94 70,90 C84,94 92,86 94,66 L93,100 L97,112 L97,128 Q80,132 70,146 Q60,132 43,128 L43,112 L47,100 Z"></path></clipPath><clipPath id="sm-c-armL"><path d="M0,74 L30,74 Q38,65 46,66 L47,100 L43,112 L43,175 L0,175 Z"></path></clipPath><clipPath id="sm-c-armR"><path d="M140,74 L110,74 Q102,65 94,66 L93,100 L97,112 L97,175 L140,175 Z"></path></clipPath><clipPath id="sm-c-legL"><path d="M40,128 L43,128 Q60,132 70,146 L70,260 L40,260 Z"></path></clipPath><clipPath id="sm-c-legR"><path d="M100,128 L97,128 Q80,132 70,146 L70,260 L100,260 Z"></path></clipPath></defs><path class="sm-fig-base" d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z"></path><path class="sm-reg" id="sm-reg-face" d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z" clip-path="url(#sm-c-face)"></path><path class="sm-reg" id="sm-reg-shoulders" d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z" clip-path="url(#sm-c-shoulders)"></path><path class="sm-reg" id="sm-reg-torso" d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z" clip-path="url(#sm-c-torso)"></path><path class="sm-reg" id="sm-reg-armL" d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z" clip-path="url(#sm-c-armL)"></path><path class="sm-reg" id="sm-reg-armR" d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z" clip-path="url(#sm-c-armR)"></path><path class="sm-reg" id="sm-reg-legL" d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z" clip-path="url(#sm-c-legL)"></path><path class="sm-reg" id="sm-reg-legR" d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z" clip-path="url(#sm-c-legR)"></path></svg>
+          <div class="sm-card-text"><p id="sm-step-instruction"></p><p class="sm-pressure-hint" id="sm-pressure-hint"></p></div>
         </div>
-        <p class="center-row muted small" id="sm-step-counter"></p>
+        <p class="sm-label">Πόσο δυνατά;</p>
+        <div class="sm-pressure" role="radiogroup">
+          <button type="button" class="sm-pressure-btn" data-pressure="1"><span class="sm-bars"><i></i><i></i><i></i></span><strong>Απαλά</strong><small>σαν χάδι</small></button>
+          <button type="button" class="sm-pressure-btn" data-pressure="2"><span class="sm-bars"><i></i><i></i><i></i></span><strong>Μέτρια</strong><small>νιώθεις πίεση</small></button>
+          <button type="button" class="sm-pressure-btn" data-pressure="3"><span class="sm-bars"><i></i><i></i><i></i></span><strong>Δυνατά</strong><small>όχι πόνο</small></button>
+        </div>
+        <p class="sm-safety">Αν πονάς, σταμάτα. Το μασάζ πρέπει να είναι ευχάριστο.</p>
+        <div class="progress-track"><div id="sm-progress-fill" class="progress-fill"></div></div>
+        <p class="sm-count" id="sm-step-count"></p>
+        <button id="sm-toggle" class="btn-primary sm-main-btn"><i class="ti ti-player-play" id="sm-toggle-icon"></i><span id="sm-toggle-text">Ξεκίνα</span></button>
+        <button id="sm-next" class="sm-next-btn"><i class="ti ti-player-track-next"></i> <span id="sm-next-text">Επόμενο</span></button>
       </div>
     </section>
 
