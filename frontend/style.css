@@ -1009,3 +1009,80 @@ body.has-tabbar[data-screen="profile-edit"]:has(#pf-savebar:not([hidden])) .help
 .coach-avatar-option svg { display: block; width: 100%; height: 100%; }
 .coach-avatar.has-coach-avatar, .coach-home-icon.has-coach-avatar { padding: 0; background: none; overflow: hidden; border-radius: 50%; }
 .coach-avatar.has-coach-avatar svg, .coach-home-icon.has-coach-avatar svg { display: block; width: 100%; height: 100%; }
+
+/* ── Ανάπαυση: βιβλιοθήκη ── */
+.rest-continue { -webkit-appearance: none; appearance: none; color: inherit; font: inherit; width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; margin: 4px 0 6px; border-radius: 18px; border: 1px solid #efe4d2; background: #fbf7ef; box-shadow: 0 2px 8px rgba(30, 60, 50, .05); cursor: pointer; }
+.rest-continue[hidden] { display: none; }
+.rest-continue-icon { width: 46px; height: 46px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-strong); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.rest-continue-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.rest-continue-text small { font-size: 12.5px; color: var(--text-secondary); }
+.rest-continue-text strong { font-size: 15px; }
+.rest-continue-play { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-strong); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.rest-lib-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: var(--text-secondary); margin: 18px 0 8px; }
+.rest-lib-card { -webkit-appearance: none; appearance: none; color: inherit; font: inherit; text-align: left; display: flex; flex-direction: column; width: 100%; padding: 0; overflow: hidden; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 2px 8px rgba(30, 60, 50, .05); cursor: pointer; transition: transform .1s, box-shadow .2s; }
+.rest-lib-card:hover { box-shadow: 0 6px 18px rgba(30, 60, 50, .1); }
+.rest-lib-card:active { transform: scale(.99); }
+.rest-lib-wide { margin-bottom: 12px; }
+.rest-lib-art { display: block; height: 96px; position: relative; overflow: hidden; }
+.rest-lib-wide .rest-lib-art { height: 118px; }
+.art-breath { background: linear-gradient(180deg, #bcd7e6, #e8f1f5); }
+.art-breath svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.art-body { background: #e8dccb; display: flex; align-items: flex-end; justify-content: center; }
+.rest-lib-figure { width: 46px; height: 86px; fill: #c8b49a; }
+.art-sound { background: #2b3d52; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.art-sound i, .playlist-eq i { display: block; width: 5px; border-radius: 3px; background: #9fc6e6; }
+.art-sound i:nth-child(1) { height: 18px; } .art-sound i:nth-child(2) { height: 34px; } .art-sound i:nth-child(3) { height: 26px; } .art-sound i:nth-child(4) { height: 44px; } .art-sound i:nth-child(5) { height: 30px; } .art-sound i:nth-child(6) { height: 20px; } .art-sound i:nth-child(7) { height: 38px; } .art-sound i:nth-child(8) { height: 24px; } .art-sound i:nth-child(9) { height: 14px; }
+.rest-lib-body { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 14px; }
+.rest-lib-body strong { font-size: 15.5px; }
+.rest-lib-body small { font-size: 12.5px; color: var(--text-secondary); }
+.rest-lib-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rest-pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); }
+.rest-lib-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* ── Αναπνοή: επιλογή από τον σκοπό ── */
+.goal-breath-list { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 10px; }
+.goal-breath-card { -webkit-appearance: none; appearance: none; font: inherit; text-align: left; display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; border-radius: 18px; border: none; cursor: pointer; box-shadow: 0 2px 8px rgba(30, 60, 50, .05); transition: transform .1s; }
+.goal-breath-card:active { transform: scale(.99); }
+.gb-icon { width: 48px; height: 48px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+.gb-text { flex: 1; display: flex; flex-direction: column; }
+.gb-text strong { font-size: 17px; font-weight: 800; }
+.gb-text small { font-size: 12.5px; opacity: .8; }
+.gb-arrow { font-size: 20px; }
+.gb-sleep { background: #e3ecf6; color: #2b3d52; }
+.gb-calm { background: #fbe6dc; color: #9c4a32; }
+.gb-focus { background: #e4efec; color: #3c6b5d; }
+.breath-manual-toggle { display: block; margin: 4px auto 12px; }
+
+/* ── Μυϊκή χαλάρωση: ανά χώρο ── */
+.place-list { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 4px; }
+.place-card { position: relative; overflow: hidden; border-radius: 18px; padding: 16px; min-height: 104px; box-shadow: 0 2px 8px rgba(30, 60, 50, .05); }
+.place-text { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; padding-right: 54px; }
+.place-text strong { font-size: 16.5px; font-weight: 800; }
+.place-text small { font-size: 12.5px; opacity: .85; }
+.place-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.place-chip { -webkit-appearance: none; appearance: none; font: inherit; font-size: 12.5px; font-weight: 700; padding: 7px 12px; border-radius: 999px; border: none; background: rgba(255, 255, 255, .78); color: inherit; cursor: pointer; }
+.place-chip:hover { background: #fff; }
+.place-figure { position: absolute; right: 2px; bottom: -34px; width: 62px; height: 115px; opacity: .45; }
+.place-office { background: #e9e1d4; color: #6e5340; } .place-office .place-figure { fill: #8a6a4f; }
+.place-bed { background: #dfe6f1; color: #34475f; } .place-bed .place-figure { fill: #3b4f6b; }
+.place-study { background: #e4efec; color: #335c50; } .place-study .place-figure { fill: #3c6b5d; }
+
+/* ── Μουσική: playlists ανά σκοπό ── */
+.music-filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 14px; }
+.music-filter { -webkit-appearance: none; appearance: none; font: inherit; font-size: 13px; font-weight: 600; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: inherit; cursor: pointer; }
+.music-filter.active { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+.playlist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.playlist-card { -webkit-appearance: none; appearance: none; font: inherit; color: inherit; text-align: left; background: none; border: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; }
+.playlist-card[hidden] { display: none; }
+.playlist-cover { position: relative; display: flex; align-items: flex-end; aspect-ratio: 1; border-radius: 16px; padding: 12px; margin-bottom: 7px; box-shadow: 0 6px 16px rgba(30, 40, 50, .12); transition: transform .12s; }
+.playlist-card:active .playlist-cover { transform: scale(.98); }
+.playlist-eq { display: flex; align-items: center; gap: 3px; height: 28px; }
+.playlist-eq i { width: 4px; background: rgba(255, 255, 255, .6); }
+.playlist-eq i:nth-child(odd) { height: 12px; } .playlist-eq i:nth-child(3n) { height: 26px; } .playlist-eq i:nth-child(3n+1) { height: 18px; }
+.playlist-play { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #1f2420; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.playlist-card strong { font-size: 14px; line-height: 1.3; }
+.playlist-card small { font-size: 12.5px; color: var(--text-secondary); }
+.cover-theta { background: linear-gradient(160deg, #2b3d52, #47607e); }
+.cover-alpha { background: linear-gradient(160deg, #4d8272, #8dbfae); }
+.cover-heart { background: linear-gradient(160deg, #c96f3a, #efb48a); }
+.cover-binaural { background: linear-gradient(160deg, #5a4a7a, #9a88c0); }

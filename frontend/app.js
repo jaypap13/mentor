@@ -165,7 +165,7 @@ async function renderDashboard() {
   document.getElementById("dash-title").textContent = state.mode === "action" ? "Ο στόχος σου" : "Χρόνος για ανάπαυση";
   document.getElementById("dashboard-action-view").hidden = state.mode !== "action";
   document.getElementById("dashboard-rest-view").hidden = state.mode !== "rest";
-  if (state.mode === "rest") return;
+  if (state.mode === "rest") { renderRestContinue(); return; }
   if (state.guest) {  // επισκέπτης: δεν φορτώνουμε στόχους
     document.getElementById("active-goal-card").innerHTML = `<p class="empty-state">Δεν έχεις ακόμα ενεργό στόχο.</p>`;
     document.getElementById("all-goals-list").innerHTML = "";
@@ -405,7 +405,7 @@ const BREATHING_TECHNIQUES = {
   "box": { title: "Box Breathing", subtitle: "4-4-4-4.", phases: [{name:"Εισπνοή",dur:4,r:90},{name:"Κράτημα",dur:4,r:90},{name:"Εκπνοή",dur:4,r:42},{name:"Κράτημα",dur:4,r:42}] },
   "sigh": { title: "Physiological Sigh", subtitle: "Διπλή εισπνοή, αργή εκπνοή.", phases: [{name:"Εισπνοή",dur:2,r:75},{name:"Δεύτερη εισπνοή",dur:1,r:90},{name:"Αργή εκπνοή",dur:6,r:42}] },
 };
-document.querySelectorAll("#screen-breathing-select .technique-card[data-technique]").forEach((c) => c.addEventListener("click", () => { state.selectedBreathingTechnique = c.dataset.technique; stopBreathing(); applyBreathingTechnique(); showScreen("breathing"); }));
+document.querySelectorAll("#screen-breathing-select [data-technique]").forEach((c) => c.addEventListener("click", () => { state.selectedBreathingTechnique = c.dataset.technique; stopBreathing(); applyBreathingTechnique(); showScreen("breathing"); }));
 function applyBreathingTechnique() { const t = BREATHING_TECHNIQUES[state.selectedBreathingTechnique]; document.getElementById("breath-title").textContent = t.title; document.getElementById("breath-subtitle").textContent = t.subtitle; }
 let breathState = { running:false, phaseIndex:0, timer:null, cycles:0 };
 function currentBreathPattern() { return BREATHING_TECHNIQUES[state.selectedBreathingTechnique].phases; }
@@ -420,7 +420,7 @@ function runBreathPhase() {
     else { clearInterval(breathState.timer); breathState.phaseIndex = (breathState.phaseIndex+1)%pattern.length; if (breathState.phaseIndex===0) { breathState.cycles++; document.getElementById("breath-cycles").textContent = `Κύκλοι: ${breathState.cycles}`; } if (breathState.running) runBreathPhase(); }
   }, 1000);
 }
-function startBreathing() { breathState.running=true; breathState.phaseIndex=0; document.getElementById("breath-toggle-icon").className="ti ti-player-pause"; document.getElementById("breath-toggle-text").textContent="Παύση"; runBreathPhase(); logRelaxationSession("breathing", state.selectedBreathingTechnique); }
+function startBreathing() { breathState.running=true; breathState.phaseIndex=0; document.getElementById("breath-toggle-icon").className="ti ti-player-pause"; document.getElementById("breath-toggle-text").textContent="Παύση"; runBreathPhase(); logRelaxationSession("breathing", state.selectedBreathingTechnique); rememberRest({ kind: "breathing", technique: state.selectedBreathingTechnique }); }
 function stopBreathing() { breathState.running=false; clearInterval(breathState.timer); document.getElementById("breath-toggle-icon").className="ti ti-player-play"; document.getElementById("breath-toggle-text").textContent="Έναρξη"; document.getElementById("breath-phase").textContent="Πάτα Έναρξη"; document.getElementById("breath-count").textContent=""; breathState.cycles=0; document.getElementById("breath-cycles").textContent="Κύκλοι: 0"; const c=document.getElementById("breath-circle"); if(c){c.style.transition="r 0.5s ease"; c.setAttribute("r",42);} }
 document.getElementById("breath-toggle").addEventListener("click", () => { if (breathState.running) stopBreathing(); else startBreathing(); });
 
@@ -437,6 +437,7 @@ const PMR_TENSE_SEC=5, PMR_RELAX_SEC=8;
 let pmrState = { running:false, stepIndex:0, phase:"tense", timer:null };
 function clearPmrHighlights() { document.querySelectorAll(".pmr-region").forEach((el) => el.classList.remove("tense","relax")); }
 function runPmrPhase() {
+  rememberRest({ kind: "pmr", step: pmrState.stepIndex });
   const step = PMR_STEPS[pmrState.stepIndex]; document.getElementById("pmr-group-counter").textContent = `Ομάδα ${pmrState.stepIndex+1}/${PMR_STEPS.length} — ${step.name}`; clearPmrHighlights();
   let cd;
   if (pmrState.phase==="tense") { document.getElementById("pmr-step-title").textContent="Σύσφιξη"; document.getElementById("pmr-step-instruction").textContent=step.tense; document.getElementById(step.region).classList.add("tense"); cd=PMR_TENSE_SEC; }
@@ -451,7 +452,7 @@ function runPmrPhase() {
     else { clearInterval(pmrState.timer); if (pmrState.phase==="tense") pmrState.phase="relax"; else { pmrState.phase="tense"; pmrState.stepIndex++; } if (pmrState.stepIndex>=PMR_STEPS.length) finishPmr(); else if (pmrState.running) runPmrPhase(); }
   }, 1000);
 }
-function finishPmr() { pmrState.running=false; clearInterval(pmrState.timer); clearPmrHighlights(); document.getElementById("pmr-step-title").textContent="Ολοκληρώθηκε"; document.getElementById("pmr-step-instruction").textContent="Πάρε μια βαθιά αναπνοή."; document.getElementById("pmr-step-count").textContent=""; document.getElementById("pmr-progress-fill").style.width="100%"; document.getElementById("pmr-toggle-icon").className="ti ti-player-play"; document.getElementById("pmr-toggle-text").textContent="Ξανά"; document.getElementById("pmr-group-counter").textContent=""; logRelaxationSession("muscle-relaxation","pmr"); }
+function finishPmr() { pmrState.running=false; clearInterval(pmrState.timer); clearPmrHighlights(); document.getElementById("pmr-step-title").textContent="Ολοκληρώθηκε"; document.getElementById("pmr-step-instruction").textContent="Πάρε μια βαθιά αναπνοή."; document.getElementById("pmr-step-count").textContent=""; document.getElementById("pmr-progress-fill").style.width="100%"; document.getElementById("pmr-toggle-icon").className="ti ti-player-play"; document.getElementById("pmr-toggle-text").textContent="Ξανά"; document.getElementById("pmr-group-counter").textContent=""; logRelaxationSession("muscle-relaxation","pmr"); rememberRest({ kind: "pmr", done: true }); }
 function startPmr() { pmrState.running=true; pmrState.stepIndex=0; pmrState.phase="tense"; document.getElementById("pmr-toggle-icon").className="ti ti-player-pause"; document.getElementById("pmr-toggle-text").textContent="Παύση"; runPmrPhase(); }
 function stopPmr() { pmrState.running=false; clearInterval(pmrState.timer); clearPmrHighlights(); document.getElementById("pmr-toggle-icon").className="ti ti-player-play"; document.getElementById("pmr-toggle-text").textContent="Έναρξη"; document.getElementById("pmr-step-title").textContent="Πάτα Έναρξη"; document.getElementById("pmr-step-instruction").textContent=""; document.getElementById("pmr-step-count").textContent=""; document.getElementById("pmr-progress-fill").style.width="0%"; document.getElementById("pmr-group-counter").textContent=""; pmrState.stepIndex=0; pmrState.phase="tense"; }
 document.getElementById("pmr-toggle").addEventListener("click", () => { if (pmrState.running) stopPmr(); else startPmr(); });
@@ -479,12 +480,13 @@ const SELF_MASSAGE_STEPS = [
 ];
 let smState = { running:false, stepIndex:0, timer:null };
 function runSmStep() {
+  rememberRest({ kind: "massage", step: smState.stepIndex });
   const step = SELF_MASSAGE_STEPS[smState.stepIndex]; document.getElementById("sm-step-counter").textContent = `Βήμα ${smState.stepIndex+1}/${SELF_MASSAGE_STEPS.length}`; document.getElementById("sm-step-title").textContent = step.name; document.getElementById("sm-step-instruction").textContent = step.instruction;
   let cd = step.dur; document.getElementById("sm-step-count").textContent = cd; document.getElementById("sm-progress-fill").style.width = `${(smState.stepIndex/SELF_MASSAGE_STEPS.length)*100}%`;
   clearInterval(smState.timer);
   smState.timer = setInterval(() => { cd--; if (cd>0) document.getElementById("sm-step-count").textContent=cd; else { clearInterval(smState.timer); smState.stepIndex++; if (smState.stepIndex>=SELF_MASSAGE_STEPS.length) finishSm(); else if (smState.running) runSmStep(); } }, 1000);
 }
-function finishSm() { smState.running=false; clearInterval(smState.timer); document.getElementById("sm-step-title").textContent="Ολοκληρώθηκε"; document.getElementById("sm-step-instruction").textContent="Πάρε μια βαθιά αναπνοή."; document.getElementById("sm-step-count").textContent=""; document.getElementById("sm-progress-fill").style.width="100%"; document.getElementById("sm-toggle-icon").className="ti ti-player-play"; document.getElementById("sm-toggle-text").textContent="Ξανά"; document.getElementById("sm-step-counter").textContent=""; document.getElementById("sm-next").hidden=true; logRelaxationSession("muscle-relaxation","self-massage"); }
+function finishSm() { smState.running=false; clearInterval(smState.timer); document.getElementById("sm-step-title").textContent="Ολοκληρώθηκε"; document.getElementById("sm-step-instruction").textContent="Πάρε μια βαθιά αναπνοή."; document.getElementById("sm-step-count").textContent=""; document.getElementById("sm-progress-fill").style.width="100%"; document.getElementById("sm-toggle-icon").className="ti ti-player-play"; document.getElementById("sm-toggle-text").textContent="Ξανά"; document.getElementById("sm-step-counter").textContent=""; document.getElementById("sm-next").hidden=true; logRelaxationSession("muscle-relaxation","self-massage"); rememberRest({ kind: "massage", done: true }); }
 function startSm() { smState.running=true; smState.stepIndex=0; document.getElementById("sm-toggle-icon").className="ti ti-player-pause"; document.getElementById("sm-toggle-text").textContent="Παύση"; document.getElementById("sm-next").hidden=false; runSmStep(); }
 function stopSm() { smState.running=false; clearInterval(smState.timer); document.getElementById("sm-toggle-icon").className="ti ti-player-play"; document.getElementById("sm-toggle-text").textContent="Έναρξη"; document.getElementById("sm-step-title").textContent="Πάτα Έναρξη"; document.getElementById("sm-step-instruction").textContent=""; document.getElementById("sm-step-count").textContent=""; document.getElementById("sm-progress-fill").style.width="0%"; document.getElementById("sm-step-counter").textContent=""; document.getElementById("sm-next").hidden=true; smState.stepIndex=0; }
 document.getElementById("sm-toggle").addEventListener("click", () => { if (smState.running) stopSm(); else startSm(); });
@@ -501,7 +503,7 @@ const MUSIC_CATEGORIES = {
   theta: { title:"Theta Waves", subtitle:"Binaural beat 4-8Hz.", needsHeadphones:true, youtubeId:"KcU6w1Pr5gc", youtubeLabel:"8 Hours Theta Waves Healing", spotifyId:"09WR21875BqtXHEJFaqWYG", spotifyLabel:"theta waves binaural beats" },
   binaural: { title:"Binaural Beats", subtitle:"Μια σταθερή διαφορά συχνότητας που σε εξισορροπεί.", needsHeadphones:true, youtubeId:"g1LNTAdIi8k", youtubeLabel:"Deep Focus Music", spotifyId:"37i9dQZF1DX7EF8wVxBVhG", spotifyLabel:"Binaural Beats: Focus" },
 };
-document.querySelectorAll("#screen-music-select .technique-card[data-music-category]").forEach((c) => c.addEventListener("click", () => { state.selectedMusicCategory = c.dataset.musicCategory; applyMusicCategory(); showScreen("music"); }));
+document.querySelectorAll("#screen-music-select [data-music-category]").forEach((c) => c.addEventListener("click", () => { state.selectedMusicCategory = c.dataset.musicCategory; applyMusicCategory(); showScreen("music"); }));
 function applyMusicCategory() {
   const cat = MUSIC_CATEGORIES[state.selectedMusicCategory];
   document.getElementById("music-category-title").textContent = cat.title; document.getElementById("music-category-subtitle").textContent = cat.subtitle;
@@ -509,6 +511,7 @@ function applyMusicCategory() {
   document.getElementById("music-spotify-label").textContent = cat.spotifyLabel;
   ["youtube", "spotify"].forEach((p) => (state.embedsAllowed[p] ? loadMusicEmbed(p) : resetMusicEmbed(p)));
   logRelaxationSession("music", state.selectedMusicCategory);
+  rememberRest({ kind: "music", technique: state.selectedMusicCategory });
 }
 // YouTube και Spotify φορτώνουν μόνο αφού ο χρήστης πατήσει «Αναπαραγωγή» (πριν από αυτό δεν
 // στέλνεται τίποτα σε αυτούς). Το YouTube μέσω youtube-nocookie.com. «Αναπαραγωγή» ισχύει μέχρι
@@ -537,6 +540,68 @@ document.querySelectorAll(".embed-placeholder").forEach((box) => {
   box.querySelector(".embed-always-btn").addEventListener("click", () => { setEmbedAlways(provider, true); state.embedsAllowed[provider] = true; loadMusicEmbed(provider); });
 });
 document.querySelectorAll(".music-tab-btn").forEach((btn) => btn.addEventListener("click", () => { const t=btn.dataset.musicTab; document.querySelectorAll(".music-tab-btn").forEach((b)=>b.classList.toggle("active",b===btn)); document.getElementById("music-tab-youtube").hidden=t!=="youtube"; document.getElementById("music-tab-spotify").hidden=t!=="spotify"; }));
+
+// ── Ανάπαυση: «Συνέχισε από εκεί που σταμάτησες» ──
+// Η τελευταία άσκηση κρατιέται μόνο σε αυτή τη συσκευή, ανά λογαριασμό.
+function restLastKey() { return "mentor_rest_last_" + ((state.currentProfile && state.currentProfile.id) || "guest"); }
+function rememberRest(info) { lsSet(restLastKey(), JSON.stringify(Object.assign({ at: Date.now() }, info))); }
+function readRestLast() { try { return JSON.parse(lsGet(restLastKey()) || "null"); } catch (e) { return null; } }
+const BREATH_NAMES = { "478": "4-7-8", box: "Box Breathing", sigh: "Physiological Sigh" };
+function restWhenLabel(at) {
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86400000);
+  if (days <= 0) return "Συνέχισε από σήμερα";
+  if (days === 1) return "Συνέχισε από χθες";
+  return `Συνέχισε από πριν ${days} μέρες`;
+}
+function restContinueInfo(last) {
+  if (!last) return null;
+  if (last.kind === "breathing" && BREATH_NAMES[last.technique]) return { icon: "ti-wind", title: `Αναπνοή · ${BREATH_NAMES[last.technique]}` };
+  if (last.kind === "music" && MUSIC_CATEGORIES[last.technique]) return { icon: "ti-music", title: `Μουσική · ${MUSIC_CATEGORIES[last.technique].title}` };
+  if (last.kind === "pmr") return { icon: "ti-yoga", title: last.done ? "PMR" : `PMR · Ομάδα ${last.step + 1}/${PMR_STEPS.length}` };
+  if (last.kind === "massage") return { icon: "ti-hand-stop", title: last.done ? "Self-massage" : `Self-massage · Βήμα ${last.step + 1}/${SELF_MASSAGE_STEPS.length}` };
+  return null;
+}
+function renderRestContinue() {
+  const btn = document.getElementById("rest-continue"); if (!btn) return;
+  const last = readRestLast(); const info = restContinueInfo(last);
+  btn.hidden = !info; if (!info) return;
+  document.getElementById("rest-continue-icon").className = `ti ${info.icon}`;
+  document.getElementById("rest-continue-when").textContent = restWhenLabel(last.at);
+  document.getElementById("rest-continue-title").textContent = info.title;
+}
+document.getElementById("rest-continue").addEventListener("click", () => {
+  const last = readRestLast(); if (!restContinueInfo(last)) return;
+  setMode("rest");
+  if (last.kind === "breathing") { state.selectedBreathingTechnique = last.technique; stopBreathing(); applyBreathingTechnique(); showScreen("breathing"); return; }
+  if (last.kind === "music") { state.selectedMusicCategory = last.technique; applyMusicCategory(); showScreen("music"); return; }
+  if (last.kind === "pmr") {
+    showScreen("pmr");
+    if (!last.done && last.step > 0) { stopPmr(); pmrState.running = true; pmrState.stepIndex = last.step; pmrState.phase = "tense"; document.getElementById("pmr-toggle-icon").className = "ti ti-player-pause"; document.getElementById("pmr-toggle-text").textContent = "Παύση"; runPmrPhase(); }
+    return;
+  }
+  if (last.kind === "massage") {
+    showScreen("self-massage");
+    if (!last.done && last.step > 0) { stopSm(); startSm(); clearInterval(smState.timer); smState.stepIndex = last.step; runSmStep(); }
+  }
+});
+// Αναπνοή: πρώτα ο σκοπός· η λίστα με τις τεχνικές ανοίγει από το link.
+document.getElementById("breath-manual-toggle").addEventListener("click", (e) => {
+  const list = document.getElementById("breath-manual-list"); list.hidden = !list.hidden;
+  e.currentTarget.textContent = list.hidden ? "Θέλω να διαλέξω τεχνική μόνος/η" : "Κρύψε τις τεχνικές";
+});
+// Μυϊκή χαλάρωση ανά χώρο.
+document.querySelectorAll("#screen-muscle-select [data-muscle-go]").forEach((b) => b.addEventListener("click", () => {
+  const go = b.dataset.muscleGo;
+  if (go === "massage") { stopSm(); showScreen("self-massage"); return; }
+  stopPmr(); showScreen("pmr");
+  if (go === "pmr-arms") { const arm = document.querySelector('[data-region="pmr-region-armL"]'); if (arm) arm.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
+}));
+// Μουσική: φίλτρα ανά σκοπό.
+document.querySelectorAll("#screen-music-select [data-music-filter]").forEach((f) => f.addEventListener("click", () => {
+  const tag = f.dataset.musicFilter;
+  document.querySelectorAll("#screen-music-select [data-music-filter]").forEach((x) => x.classList.toggle("active", x === f));
+  document.querySelectorAll("#screen-music-select .playlist-card").forEach((c) => { c.hidden = tag !== "all" && !c.dataset.tags.split(" ").includes(tag); });
+}));
 
 function logRelaxationSession(type, technique) { apiFetch(`${API_BASE}/relaxation-sessions`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({type, technique, context:"manual"}) }).catch(()=>{}); }
 
