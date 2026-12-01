@@ -1147,3 +1147,21 @@ body.has-tabbar[data-screen="profile-edit"]:has(#pf-savebar:not([hidden])) .help
 .mixer-save strong { font-size: 14px; } .mixer-save small { font-size: 12.5px; color: var(--text-secondary); }
 .mixer-save i { font-size: 20px; color: var(--accent-strong); }
 .mixer-play-saved { display: block; margin: 10px auto 0; }
+
+/* ── Συνεντεύξεις: ορισμός, λίστα με βελάκια, βήματα, συμβουλή με κουμπί ── */
+.iv-def { background: var(--accent-soft, var(--surface-2)); border-radius: 12px; padding: 12px 14px; }
+.iv-def-label { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-strong, var(--text)); margin-bottom: 4px; }
+.info-item .iv-def p { margin: 0; font-size: 15.5px; font-weight: 600; line-height: 1.6; }
+.info-item p.iv-list-label { margin: 16px 0 8px; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+.iv-arrows, .iv-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.iv-arrows li, .iv-steps li { display: flex; gap: 12px; align-items: flex-start; background: var(--surface-2); border-radius: 12px; padding: 12px 14px; }
+.iv-arrows li > div, .iv-steps li > div { flex: 1; min-width: 0; }
+.info-item .iv-arrows p, .info-item .iv-steps p { margin: 0; font-size: 14.5px; line-height: 1.6; }
+.iv-arrow { flex-shrink: 0; font-size: 18px; margin-top: 2px; color: var(--accent-strong, var(--text)); }
+.iv-steps li { position: relative; }
+.iv-steps li + li::before { content: ""; position: absolute; left: 26px; top: -11px; width: 2px; height: 12px; background: var(--border-strong); }
+.iv-step-num { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--accent, #888); color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.iv-tip-box { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px dashed var(--border-strong); }
+.iv-tip-box > .ti { font-size: 19px; color: var(--accent-strong, var(--text)); margin-top: 2px; flex-shrink: 0; }
+.iv-action { -webkit-appearance: none; appearance: none; font: inherit; margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: none; background: var(--accent-strong, #4d8272); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.iv-action .ti { font-size: 14px; }
