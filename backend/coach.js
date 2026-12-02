@@ -117,7 +117,7 @@ function checkRateLimit(userId) {
   return true;
 }
 
-module.exports = function registerCoachRoutes(app, { apiKey, goalSelect, buildYoutubeSearchUrl, isUuid, sendDbError, interviewThemes = [], hasAiConsent = async () => true, aiConsentError = { error: "Οι λειτουργίες AI είναι απενεργοποιημένες." } }) {
+module.exports = function registerCoachRoutes(app, { apiKey, goalSelect, loggedSteps = async () => [], buildYoutubeSearchUrl, isUuid, sendDbError, interviewThemes = [], hasAiConsent = async () => true, aiConsentError = { error: "Οι λειτουργίες AI είναι απενεργοποιημένες." } }) {
   const client = apiKey ? new Anthropic({ apiKey }) : null;
   const themeIds = interviewThemes.map((t) => t.id);
   const themeList = interviewThemes.map((t) => `${t.id}: «${t.title}»${t.author ? ` (ψυχολόγος: ${t.author.name})` : ""} — ${t.description}`).join("\n");
@@ -320,6 +320,8 @@ ${themeList}`,
       ]);
       if (steps.error) return sendDbError(res, steps.error);
       if (rest.error) return sendDbError(res, rest.error);
+      // Βήματα από στόχους που διαγράφηκαν: μετρούν στη ζυγαριά (χωρίς τίτλο).
+      (await loggedSteps(req, daysAgo(7))).forEach((s) => steps.data.push({ title: "(βήμα στόχου που διαγράφηκε)", completed_at: s.completed_at, goal_id: null }));
 
       // Ανά μέρα (τελευταίες 7, ώρα Ελλάδας), για το μικρό γράφημα.
       const days = [];
