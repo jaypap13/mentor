@@ -778,7 +778,20 @@ const INTERVIEW_LAYOUT = {
   "Γιατί η προοδευτική δυσκολία βοηθάει": { icon: "ti-stairs-up", breaks: ["Η προοδευτική δυσκολία κάνει", "Με αυτό το μοντέλο"], flow: { start: "μη ρεαλιστικός στόχος", end: " (κλασικός φαύλος κύκλος)." } },
   "Ο ρόλος της ανάπαυσης": { icon: "ti-battery-charging", lead: true, breaks: ["Υπάρχουν μελετημένα", "Στο site"] },
   "Πότε να ζητήσεις βοήθεια": { icon: "ti-heart-handshake", breaks: ["Στην κοινότητα"], alert: "Αν όμως" },
+  // Μobbing και τοξικός συνάδελφος
+  "Τι είναι το mobbing και ποιο είναι το προφίλ ενός τοξικού συναδέλφου;": { icon: "ti-user-x", definition: true, breaks: ["Ο τοξικός συνάδελφος,", "Αρκετές φορές", "Επίσης,"], list: { from: 1, style: "arrows", label: "Το προφίλ του τοξικού συναδέλφου" } },
+  "Πως σε επηρεάζει η συμπεριφορά του;": { icon: "ti-mood-sad", breaks: ["Η ψυχολογική εξάντληση", "Επιπλέον,"], list: { from: 0, style: "arrows" } },
+  "Πως μπορείς να αντιμετωπίσεις μια κατάσταση σαν και αυτή;": { icon: "ti-shield-check", breaks: ["Προσπάθησε να μην", "Τέλος,"], list: { from: 0, style: "steps", label: "Βήμα-βήμα" },
+    tip: { start: "Για παράδειγμα", icon: "ti-wind", action: { label: "Δοκίμασε μια άσκηση αναπνοής", nav: "breathing-select" } } },
+  "Υστερόγραφο:": { highlight: "Όμως, πάντα να θυμάσαι" },
 };
+// Ένα σημείο λίστας (βελάκι ή βήμα). Αν περιέχει την αρχή του tip, αυτό γίνεται ξεχωριστό πλαίσιο με κουμπί.
+function ivListItemHtml(p, cfg) {
+  const k = cfg.tip ? p.indexOf(cfg.tip.start) : -1;
+  if (k <= 0) return `<p>${escapeHtml(p)}</p>`;
+  const a = cfg.tip.action;
+  return `<p>${escapeHtml(p.slice(0, k).trim())}</p><div class="iv-tip-box"><i class="ti ${cfg.tip.icon || "ti-bulb"}" aria-hidden="true"></i><div><p>${escapeHtml(p.slice(k).trim())}</p>${a ? `<button type="button" class="iv-action" data-iv-nav="${escapeHtml(a.nav)}">${escapeHtml(a.label)} <i class="ti ti-arrow-right" aria-hidden="true"></i></button>` : ""}</div></div>`;
+}
 function ivParagraphHtml(p, cfg, isLead) {
   // Λίστα συμβουλών «- Τίτλος: κείμενο»
   if (/^- /m.test(p)) {
@@ -819,7 +832,15 @@ function renderInterviewCards(items) {
     });
     (cfg.breaks || []).forEach((b) => { body = body.replace(" " + b, "\n\n" + b); });
     const paras = body.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
-    const content = paras.map((p, i) => ivParagraphHtml(p, cfg, cfg.lead && i === 0)).join("") + tail;
+    let content;
+    if (cfg.list) {
+      const head = paras.slice(0, cfg.list.from).map((p, i) => (cfg.definition && i === 0)
+        ? `<div class="iv-def"><span class="iv-def-label">Ορισμός</span><p>${escapeHtml(p)}</p></div>`
+        : ivParagraphHtml(p, cfg, cfg.lead && i === 0)).join("");
+      const steps = cfg.list.style === "steps";
+      const list = paras.slice(cfg.list.from).map((p, i) => `<li>${steps ? `<span class="iv-step-num">${i + 1}</span>` : `<i class="ti ti-arrow-right iv-arrow" aria-hidden="true"></i>`}<div>${ivListItemHtml(p, cfg)}</div></li>`).join("");
+      content = head + (cfg.list.label ? `<p class="iv-list-label">${escapeHtml(cfg.list.label)}</p>` : "") + `<ol class="${steps ? "iv-steps" : "iv-arrows"}">${list}</ol>` + tail;
+    } else content = paras.map((p, i) => ivParagraphHtml(p, cfg, cfg.lead && i === 0)).join("") + tail;
     if (!it.title) return `<div class="info-item iv-intro" id="iv-${idx}"><i class="ti ti-message-circle-question" aria-hidden="true"></i>${content}</div>`;
     if (/:\s*$/.test(it.title)) return `<div class="info-item iv-closing" id="iv-${idx}"><h3><i class="ti ti-sparkles" aria-hidden="true"></i>${escapeHtml(it.title.replace(/:\s*$/, ""))}</h3>${content}</div>`;
     const num = it.title.match(/^(\d+)\.\s*/);
@@ -840,6 +861,7 @@ function renderInterviews() {
   const theme=themes.find((t)=>t.id===state.selectedInterviewTheme);
   c.innerHTML = theme ? renderInterviewCards(theme.items) : `<p class="empty-state">Σφάλμα.</p>`;
   c.querySelectorAll("[data-iv-jump]").forEach((b)=>b.addEventListener("click",()=>{ const t=document.getElementById(b.dataset.ivJump); if (t) t.scrollIntoView({behavior:"smooth", block:"start"}); }));
+  c.querySelectorAll("[data-iv-nav]").forEach((b)=>b.addEventListener("click",()=>{ setMode("rest"); showScreen(b.dataset.ivNav); }));
   // Ο/η ψυχολόγος της συνέντευξης: φωτογραφία και βιογραφικό δεξιά (στο κινητό από πάνω).
   const author=document.getElementById("interview-author"); const a=theme&&theme.author;
   document.getElementById("screen-burnout-info").classList.toggle("has-author", Boolean(a));
