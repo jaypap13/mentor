@@ -25,6 +25,20 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 </head>
 <body class="mode-action">
+  <!-- Οθόνη φόρτωσης: καλύπτει την εφαρμογή μέχρι να είναι έτοιμη η πρώτη οθόνη (φύλλα που πέφτουν). -->
+  <div id="app-splash" class="app-splash" aria-hidden="true">
+    <div class="app-splash-leaves">
+      <span class="splash-leaf" style="--x:12%;--d:0s;--t:9s;--w:40px"><img src="assets/leafbit-honey.png" alt="" /></span>
+      <span class="splash-leaf" style="--x:44%;--d:-3s;--t:11s;--w:26px"><img src="assets/leafbit2-honey.png" alt="" /></span>
+      <span class="splash-leaf" style="--x:72%;--d:-6s;--t:10s;--w:34px"><img src="assets/leafbit-honey.png" alt="" /></span>
+      <span class="splash-leaf" style="--x:26%;--d:-7.5s;--t:12s;--w:22px"><img src="assets/leafbit2-honey.png" alt="" /></span>
+      <span class="splash-leaf" style="--x:60%;--d:-1.5s;--t:9.5s;--w:28px"><img src="assets/leafbit-honey.png" alt="" /></span>
+    </div>
+    <img class="app-splash-logo" src="assets/mentor-logo.png" alt="Mentor" />
+    <p class="app-splash-text">Μια στιγμή…</p>
+  </div>
+  <!-- Γραμμή φόρτωσης στην κορυφή, με φυλλαράκι στο χρώμα της οθόνης. -->
+  <div id="app-loadbar" class="app-loadbar" aria-hidden="true"><div class="app-loadbar-fill"></div><img class="app-loadbar-leaf" id="app-loadbar-leaf" src="assets/leafbit-honey.png" alt="" /></div>
 
   <header id="top-bar" class="top-bar" style="display:none;">
     <div class="brand"><img class="brand-logo" src="assets/app-icon-192.png" alt="" /><span>Mentor</span></div>
@@ -368,27 +382,24 @@
           <div id="all-goals-list" class="goals-list"></div>
         </div>
         <div id="dashboard-rest-view" hidden>
-          <!-- Βιβλιοθήκη Ανάπαυσης: «Συνέχισε» (από την τελευταία άσκηση σε αυτή τη συσκευή) + κάρτες με εικόνα. -->
+          <!-- Ανάπαυση: τρία στρογγυλά κουμπιά (σαν stories), μια πρόταση για τώρα και η τελευταία άσκηση. -->
+          <div class="rest-stories">
+            <button type="button" class="rest-story" data-nav="breathing-select" data-story="breathing"><span class="rest-story-ring"><span class="rest-story-img story-breath"><i class="ti ti-wind"></i></span></span><span class="rest-story-name">Αναπνοές</span></button>
+            <button type="button" class="rest-story" data-nav="muscle-select" data-story="massage"><span class="rest-story-ring"><span class="rest-story-img story-body"><i class="ti ti-hand-stop"></i></span></span><span class="rest-story-name">Μασάζ</span></button>
+            <button type="button" class="rest-story" data-nav="music-select" data-story="music"><span class="rest-story-ring"><span class="rest-story-img story-music"><i class="ti ti-music"></i></span></span><span class="rest-story-name">Μουσική</span></button>
+          </div>
+          <div class="rest-suggest">
+            <p class="rest-suggest-label">Προτείνω</p>
+            <p class="rest-suggest-title" id="rest-suggest-title"></p>
+            <p class="rest-suggest-why" id="rest-suggest-why"></p>
+            <button type="button" class="rest-suggest-btn" id="rest-suggest-btn"><i class="ti ti-player-play"></i> Ξεκίνα</button>
+          </div>
+          <p class="rest-lib-label" id="rest-recent-label" hidden>Πρόσφατα</p>
           <button type="button" id="rest-continue" class="rest-continue" hidden>
             <span class="rest-continue-icon"><i class="ti ti-wind" id="rest-continue-icon"></i></span>
             <span class="rest-continue-text"><small id="rest-continue-when">Συνέχισε από χθες</small><strong id="rest-continue-title"></strong></span>
             <span class="rest-continue-play"><i class="ti ti-player-play"></i></span>
           </button>
-          <p class="rest-lib-label">Βιβλιοθήκη</p>
-          <button type="button" class="rest-lib-card rest-lib-wide" data-nav="breathing-select">
-            <span class="rest-lib-art art-breath"><svg viewBox="0 0 320 110" preserveAspectRatio="none" aria-hidden="true"><circle cx="252" cy="36" r="16" fill="#fff6dc"/><path d="M0 80 C60 60 110 95 170 75 S280 60 320 70 V110 H0Z" fill="#9cc3b5"/><path d="M0 92 C70 80 130 104 200 90 S290 84 320 88 V110 H0Z" fill="#6fa393"/></svg></span>
-            <span class="rest-lib-body"><span class="rest-lib-row"><strong>Αναπνοή</strong><span class="rest-pill">3 τεχνικές</span></span><small>1–5 λεπτά · ηρεμία, ύπνος, εστίαση</small></span>
-          </button>
-          <div class="rest-lib-grid">
-            <button type="button" class="rest-lib-card" data-nav="muscle-select">
-              <span class="rest-lib-art art-body"><svg class="rest-lib-figure" viewBox="0 0 140 260" aria-hidden="true"><path d="M70,6 C62,6 58,12 58,20 C58,26 59,30 62,33 C63.5,35 64,36 64,37 C64,41 63.5,44 62,46 C56,48 46,49 41,52 C36,54 34,60 34,66 C33,78 32,92 31,104 C30,116 28,128 27,140 C26,146 25,154 27,158 C29,161 32,160 33,156 C34,150 35,146 35,140 C36,128 39,116 40,104 C41,94 43,80 45,70 C46,82 48,96 51,110 C49,118 47,126 47,134 C46,152 50,172 52,190 C49.5,206 52,228 55,242 C54,248 52,252 56,253 C60,253.5 64,253.5 66,253 C67,251 65,247 63,243 C64,226 68.5,206 66,190 C67,172 69,154 70,142 C71,154 73,172 74,190 C71.5,206 76,226 77,243 C75,247 73,251 74,253 C76,253.5 80,253.5 84,253 C88,252 86,248 85,242 C88,228 90.5,206 88,190 C90,172 94,152 93,134 C93,126 91,118 89,110 C92,96 94,82 95,70 C97,80 99,94 100,104 C101,116 104,128 105,140 C105,146 106,150 107,156 C108,160 111,161 113,158 C115,154 114,146 113,140 C112,128 110,116 109,104 C108,92 107,78 106,66 C106,60 104,54 99,52 C94,49 84,48 78,46 C76.5,44 76,41 76,37 C76,36 76.5,35 78,33 C81,30 82,26 82,20 C82,12 78,6 70,6 Z"/></svg></span>
-              <span class="rest-lib-body"><strong>Σώμα</strong><small>PMR · μασάζ</small></span>
-            </button>
-            <button type="button" class="rest-lib-card" data-nav="music-select">
-              <span class="rest-lib-art art-sound" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-              <span class="rest-lib-body"><strong>Ήχοι</strong><small>4 κατηγορίες</small></span>
-            </button>
-          </div>
         </div>
       </div>
     </section>
