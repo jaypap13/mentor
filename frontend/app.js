@@ -312,12 +312,14 @@ async function extractTextFromImage(file) {
   return data.text;
 }
 
+// Έως 20.000 χαρακτήρες ανά αρχείο (για το έγγραφο με τα σημαντικά). Στο πλάνο ο server κρατά τους πρώτους 6.000.
+const ATTACHMENT_TEXT_LIMIT = 20000;
 async function extractAttachmentText(file) {
   try {
-    if (isPlainTextFile(file)) return (await readFileAsText(file)).slice(0, 6000);
-    if (isPdfFile(file)) return (await extractTextFromPdf(file)).slice(0, 6000);
-    if (isDocxFile(file)) return (await extractTextFromDocx(file)).slice(0, 6000);
-    if (isImageFile(file)) return (await extractTextFromImage(file)).slice(0, 6000);
+    if (isPlainTextFile(file)) return (await readFileAsText(file)).slice(0, ATTACHMENT_TEXT_LIMIT);
+    if (isPdfFile(file)) return (await extractTextFromPdf(file)).slice(0, ATTACHMENT_TEXT_LIMIT);
+    if (isDocxFile(file)) return (await extractTextFromDocx(file)).slice(0, ATTACHMENT_TEXT_LIMIT);
+    if (isImageFile(file)) return (await extractTextFromImage(file)).slice(0, ATTACHMENT_TEXT_LIMIT);
   } catch (err) {
     console.error("Δεν ήταν δυνατή η ανάγνωση του αρχείου:", file.name, err);
     return null;
@@ -391,6 +393,9 @@ document.getElementById("generate-plan-btn").addEventListener("click", async () 
   const input = document.getElementById("goal-input"); const errorEl = document.getElementById("goal-error"); const loadingEl = document.getElementById("goal-loading");
   const goal = input.value.trim(); errorEl.hidden = true;
   if (!goal) { errorEl.textContent = "Γράψε πρώτα τον στόχο σου."; errorEl.hidden = false; return; }
+  // Αν υπάρχουν αρχεία που διαβάζονται, ρωτάμε αν θέλει κι ένα έγγραφο με τα σημαντικά τους.
+  const readable = state.selectedAttachments.filter((a) => a.extractedText).map((a) => ({ name: a.name, extractedText: a.extractedText }));
+  const wantDigest = readable.length ? await askDigest() : false;
   loadingEl.hidden = false; document.getElementById("generate-plan-btn").disabled = true;
   try {
     const res = await apiFetch(`${API_BASE}/plan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ goal, attachments: state.selectedAttachments, context: goalContext() }) });
@@ -402,10 +407,100 @@ document.getElementById("generate-plan-btn").addEventListener("click", async () 
     }
     input.value = "";
     state.selectedAttachments = []; renderGoalAttachList();
+    if (wantDigest) state.digestPending[data.id] = true;
     await openGoal(data.id);
+    if (wantDigest) createDigest(data.id, readable);
   } catch (e) { errorEl.textContent = "Δεν ήταν δυνατή η σύνδεση με τον server."; errorEl.hidden = false; }
   finally { loadingEl.hidden = true; document.getElementById("generate-plan-btn").disabled = false; }
 });
+
+// ── «Τα σημαντικά από τα αρχεία σου» ──
+state.digests = {}; state.digestPending = {}; state.digestErrors = {};
+function askDigest() {
+  return new Promise((resolve) => {
+    let answered = false; const done = (v) => { if (!answered) { answered = true; resolve(v); } };
+    showDialog({
+      title: "Θες κι ένα έγγραφο με τα σημαντικά;",
+      text: "Μπορώ να σου επιστρέψω τα αρχεία που επισύναψες σε ένα έγγραφο με τα πιο σημαντικά πράγματα, οργανωμένα ανά βήμα του στόχου σου, για να τα διαβάζεις και να δουλεύεις πάνω τους πιο εύκολα.",
+      buttons: [
+        { label: "Ναι, φτιάξ' το", kind: "primary", onClick: () => done(true) },
+        { label: "Όχι, μόνο τον στόχο", onClick: () => done(false) },
+      ],
+    });
+    // Αν κλείσει το παράθυρο χωρίς επιλογή: συνεχίζουμε χωρίς έγγραφο.
+    const box = document.getElementById("app-dialog");
+    const obs = new MutationObserver(() => { if (box.hidden) { obs.disconnect(); done(false); } });
+    obs.observe(box, { attributes: true, attributeFilter: ["hidden"] });
+  });
+}
+async function createDigest(goalId, files) {
+  state.digestPending[goalId] = true; delete state.digestErrors[goalId];
+  if (state.currentGoalId === goalId) renderGoalDetail();
+  try {
+    const res = await apiFetch(`${API_BASE}/goals/${goalId}/digest`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ attachments: files }), silent: true });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data) throw new Error((data && data.error) || "Δεν ήταν δυνατό να φτιαχτεί το έγγραφο.");
+    state.digests[goalId] = data;
+    const g = state.goals.find((x) => x.id === goalId); if (g) g.hasDigest = true;
+  } catch (e) { state.digestErrors[goalId] = e.message || "Δεν ήταν δυνατό να φτιαχτεί το έγγραφο."; }
+  finally { delete state.digestPending[goalId]; if (state.currentGoalId === goalId && state.screen === "goal-detail") renderGoalDetail(); }
+}
+async function loadDigest(goalId) {
+  if (state.digests[goalId] || state.digestPending[goalId]) return;
+  state.digestPending[goalId] = "load";
+  try { const res = await apiFetch(`${API_BASE}/goals/${goalId}/digest`, { silent: true }); if (res.ok) state.digests[goalId] = await res.json(); }
+  catch (e) {}
+  finally { delete state.digestPending[goalId]; if (state.currentGoalId === goalId && state.screen === "goal-detail") renderGoalDetail(); }
+}
+function digestCardHtml(goal) {
+  const d = state.digests[goal.id], pending = state.digestPending[goal.id] === true, err = state.digestErrors[goal.id];
+  if (pending) return `<div class="digest-card loading"><span class="digest-icon"><i class="ti ti-file-text"></i></span><div><strong>Ετοιμάζω τα σημαντικά από τα αρχεία σου…</strong><small>Μπορείς να δεις το πλάνο σου στο μεταξύ.</small></div></div>`;
+  if (err) return `<div class="digest-card error"><span class="digest-icon"><i class="ti ti-alert-circle"></i></span><div><strong>Το έγγραφο δεν φτιάχτηκε</strong><small>${escapeHtml(err)}</small></div></div>`;
+  if (!goal.hasDigest && !d) return "";
+  const n = d ? d.steps.length : 0;
+  return `<button type="button" class="digest-card" id="digest-open"><span class="digest-icon"><i class="ti ti-file-text"></i></span><div><strong>Τα σημαντικά από τα αρχεία σου</strong><small>${d ? `${d.keyPoints.length} βασικά σημεία${n ? ` · σημειώσεις σε ${n} ${n === 1 ? "βήμα" : "βήματα"}` : ""}` : "Πάτα για να το ανοίξεις"}</small></div><i class="ti ti-chevron-right"></i></button>`;
+}
+function digestBodyHtml(goal, d) {
+  const status = {}; (goal ? goal.milestones : []).forEach((m) => m.subgoals.forEach((s) => { status[s.id] = s.completed; }));
+  let h = `<p class="digest-meta">${escapeHtml(d.goalTitle || (goal && goal.title) || "")}${d.sourceFiles && d.sourceFiles.length ? ` · από: ${d.sourceFiles.map(escapeHtml).join(", ")}` : ""}</p>`;
+  if (d.overview) h += `<p class="digest-overview">${escapeHtml(d.overview)}</p>`;
+  if (d.keyPoints.length) h += `<h3>Τα πιο σημαντικά</h3><ul class="digest-points">${d.keyPoints.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul>`;
+  if (d.steps.length) {
+    h += `<h3>Ανά βήμα του στόχου σου</h3>`;
+    let lastM = null;
+    d.steps.forEach((s) => {
+      if (s.milestone !== lastM) { h += `<p class="digest-stage">${escapeHtml(s.milestone || "")}</p>`; lastM = s.milestone; }
+      const doneStep = status[s.subgoalId];
+      h += `<div class="digest-step${doneStep ? " done" : ""}" id="digest-step-${escapeHtml(s.subgoalId)}"><p class="digest-step-title"><span class="digest-check">${doneStep ? '<i class="ti ti-check"></i>' : ""}</span>${escapeHtml(s.title)}</p><ul>${s.notes.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>${s.files.length ? `<small><i class="ti ti-paperclip"></i> ${s.files.map(escapeHtml).join(", ")}</small>` : ""}</div>`;
+    });
+  }
+  if (d.glossary.length) h += `<h3>Βασικοί όροι</h3><dl class="digest-glossary">${d.glossary.map((g) => `<dt>${escapeHtml(g.term)}</dt><dd>${escapeHtml(g.meaning)}</dd>`).join("")}</dl>`;
+  if (d.files.length) h += `<h3>Τα αρχεία σου με μια ματιά</h3>${d.files.map((f) => `<p class="digest-file"><strong>${escapeHtml(f.name)}</strong><br>${escapeHtml(f.summary)}</p>`).join("")}`;
+  h += `<p class="ai-label"><i class="ti ti-sparkles"></i> Φτιάχτηκε με AI (Claude) από τα αρχεία σου. Έλεγξέ το με τα πρωτότυπα.</p>`;
+  return h;
+}
+function openDigest(goalId, subgoalId) {
+  const d = state.digests[goalId]; if (!d) return;
+  const goal = state.goals.find((g) => g.id === goalId);
+  document.getElementById("digest-body").innerHTML = digestBodyHtml(goal, d);
+  document.getElementById("digest-overlay").hidden = false;
+  const target = subgoalId && document.getElementById(`digest-step-${subgoalId}`);
+  if (target) { target.scrollIntoView({ block: "start" }); target.classList.add("flash"); } else document.getElementById("digest-body").scrollTop = 0;
+}
+// Κατέβασμα ως έγγραφο Word (.doc): ανοίγει σε Word, Google Docs και Pages για επεξεργασία.
+function downloadDigest() {
+  const goalId = state.currentGoalId, d = state.digests[goalId]; if (!d) return;
+  const goal = state.goals.find((g) => g.id === goalId);
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Τα σημαντικά</title><style>body{font-family:Calibri,Arial,sans-serif;line-height:1.5;color:#2b2b2b}h1{color:#8a4520}h3{color:#8a4520;margin-top:18pt}.digest-stage{font-weight:bold;color:#777;text-transform:uppercase;font-size:9pt}.digest-step-title{font-weight:bold}.ai-label{color:#888;font-size:9pt}</style></head><body><h1>Τα σημαντικά από τα αρχεία σου</h1>${digestBodyHtml(goal, d).replace(/<span class="digest-check"><i class="ti ti-check"><\/i><\/span>/g, "☑ ").replace(/<span class="digest-check"><\/span>/g, "☐ ").replace(/<i class="ti[^"]*"><\/i>/g, "")}</body></html>`;
+  const blob = new Blob(["\ufeff", html], { type: "application/msword" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  // Λατινικό όνομα αρχείου: κάποιοι browsers αγνοούν ονόματα με ελληνικούς χαρακτήρες στα downloads.
+  a.download = `Mentor-simantika-${new Date().toISOString().slice(0, 10)}.doc`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+document.getElementById("digest-close").addEventListener("click", () => { document.getElementById("digest-overlay").hidden = true; });
+document.getElementById("digest-download").addEventListener("click", downloadDigest);
+document.getElementById("digest-overlay").addEventListener("click", (e) => { if (e.target.id === "digest-overlay") e.currentTarget.hidden = true; });
 
 async function openGoal(goalId) { state.currentGoalId = goalId; await fetchGoals(); renderGoalDetail(); showScreen("goal-detail"); }
 // Δείχνουμε το λινκ μόνο αν είναι πραγματική αναζήτηση YouTube (όχι π.χ. "javascript:").
@@ -417,9 +512,12 @@ function renderGoalDetail() {
   const container = document.getElementById("goal-detail-content");
   if (!goal) { container.innerHTML = `<p class="empty-state">Δεν βρέθηκε.</p>`; return; }
   const { done, total, pct } = computeGoalProgress(goal);
-  let html = `<p class="eyebrow">${goal.status === "completed" ? "Ολοκληρωμένος στόχος" : "Ενεργός στόχος"}</p><h1>${escapeHtml(goal.title)}</h1><p class="muted">${escapeHtml(goal.estimated_total_duration||"")} · ${done}/${total} βήματα (${pct}%)</p><p class="ai-label"><i class="ti ti-sparkles"></i> Το πλάνο δημιουργήθηκε με AI (Claude). Έλεγξέ το και προσάρμοσέ το στα μέτρα σου.</p><div style="margin-top:24px;">`;
+  if (goal.hasDigest && !state.digests[goal.id]) loadDigest(goal.id);
+  const digest = state.digests[goal.id];
+  const notesFor = {}; if (digest) digest.steps.forEach((s) => { notesFor[s.subgoalId] = true; });
+  let html = `<p class="eyebrow">${goal.status === "completed" ? "Ολοκληρωμένος στόχος" : "Ενεργός στόχος"}</p><h1>${escapeHtml(goal.title)}</h1><p class="muted">${escapeHtml(goal.estimated_total_duration||"")} · ${done}/${total} βήματα (${pct}%)</p><p class="ai-label"><i class="ti ti-sparkles"></i> Το πλάνο δημιουργήθηκε με AI (Claude). Έλεγξέ το και προσάρμοσέ το στα μέτρα σου.</p>${digestCardHtml(goal)}<div style="margin-top:24px;">`;
   goal.milestones.forEach((m, i) => {
-    html += `<div class="milestone-block"><div class="milestone-rail"></div><div class="milestone-dot ${m.status==="pending"?"pending":""}">${m.status==="completed"?'<i class="ti ti-check"></i>':i+1}</div><div class="milestone-card"><div class="milestone-title-row"><p>${escapeHtml(m.title)}</p><span class="milestone-duration">${escapeHtml(m.estimated_duration||"")}</span></div><div>${m.subgoals.map((s) => `<div class="subgoal-row-wrap"><div class="subgoal-row"><div class="subgoal-check ${s.completed?"checked":""}" data-subgoal-id="${s.id}">${s.completed?'<i class="ti ti-check" style="font-size:11px;"></i>':""}</div><span class="subgoal-title ${s.completed?"done":""}">${escapeHtml(s.title)}</span>${difficultyDotsHtml(s.difficulty)}</div>${isYoutubeSearchUrl(s.youtubeSearchUrl)?`<a class="subgoal-video-link" href="${escapeHtml(s.youtubeSearchUrl)}" target="_blank" rel="noopener"><i class="ti ti-brand-youtube"></i> Σχετικά βίντεο στο YouTube</a>`:""}</div>`).join("")}</div></div></div>`;
+    html += `<div class="milestone-block"><div class="milestone-rail"></div><div class="milestone-dot ${m.status==="pending"?"pending":""}">${m.status==="completed"?'<i class="ti ti-check"></i>':i+1}</div><div class="milestone-card"><div class="milestone-title-row"><p>${escapeHtml(m.title)}</p><span class="milestone-duration">${escapeHtml(m.estimated_duration||"")}</span></div><div>${m.subgoals.map((s) => `<div class="subgoal-row-wrap"><div class="subgoal-row"><div class="subgoal-check ${s.completed?"checked":""}" data-subgoal-id="${s.id}">${s.completed?'<i class="ti ti-check" style="font-size:11px;"></i>':""}</div><span class="subgoal-title ${s.completed?"done":""}">${escapeHtml(s.title)}</span>${difficultyDotsHtml(s.difficulty)}</div>${notesFor[s.id]?`<button type="button" class="subgoal-notes-link" data-digest-step="${s.id}"><i class="ti ti-file-text"></i> Σημειώσεις από τα αρχεία σου</button>`:""}${isYoutubeSearchUrl(s.youtubeSearchUrl)?`<a class="subgoal-video-link" href="${escapeHtml(s.youtubeSearchUrl)}" target="_blank" rel="noopener"><i class="ti ti-brand-youtube"></i> Σχετικά βίντεο στο YouTube</a>`:""}</div>`).join("")}</div></div></div>`;
   });
   html += "</div>";
   if (goal.attachments && goal.attachments.length) {
@@ -431,6 +529,8 @@ function renderGoalDetail() {
   }
   container.innerHTML = html;
   container.querySelectorAll("[data-subgoal-id]").forEach((el) => el.addEventListener("click", () => toggleSubgoal(el.dataset.subgoalId)));
+  const dOpen = document.getElementById("digest-open"); if (dOpen) dOpen.addEventListener("click", () => openDigest(goal.id));
+  container.querySelectorAll("[data-digest-step]").forEach((el) => el.addEventListener("click", () => openDigest(goal.id, el.dataset.digestStep)));
 }
 
 async function toggleSubgoal(subgoalId) {
