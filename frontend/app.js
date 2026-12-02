@@ -22,13 +22,35 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_8qtezYZ3RRsKj3_1-Tv5RQ_iueN3eS9
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 // Κάθε κλήση στο backend στέλνει το token της σύνδεσης, ώστε ο server να ξέρει ποιος είναι ο χρήστης.
+// options.silent: χωρίς γραμμή φόρτωσης (π.χ. έλεγχος για νέα μηνύματα στο παρασκήνιο).
 async function apiFetch(url, options = {}) {
-  const headers = Object.assign({}, options.headers || {});
-  const { data } = await supabaseClient.auth.getSession();
-  if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
-  const res = await fetch(url, Object.assign({}, options, { headers }));
-  if (res.status === 401 && !data.session) handleSignedOut();
-  return res;
+  const { silent, ...opts } = options;
+  if (!silent) loadbarStart();
+  try {
+    const headers = Object.assign({}, opts.headers || {});
+    const { data } = await supabaseClient.auth.getSession();
+    if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
+    const res = await fetch(url, Object.assign({}, opts, { headers }));
+    if (res.status === 401 && !data.session) handleSignedOut();
+    return res;
+  } finally { if (!silent) loadbarStop(); }
+}
+// ── Γραμμή φόρτωσης στην κορυφή: εμφανίζεται μόνο αν η αναμονή κρατήσει >250ms ──
+let loadbarPending = 0, loadbarTimer = null;
+const LOADBAR_LEAF = { stats: "gold", "burnout-info": "blue", "forum-select": "sage", forum: "sage", mentors: "sage" };
+const LOADBAR_HONEY = ["home", "favorites", "messages", "chat", "coach", "weekly", "profile-view", "profile-edit", "profile-select", "onboarding", "consent", "legal", "profile-create"];
+function loadbarStart() {
+  loadbarPending++;
+  if (loadbarPending === 1) loadbarTimer = setTimeout(() => {
+    const sc = (typeof state !== "undefined" && state.screen) || "home";
+    const col = LOADBAR_LEAF[sc] || (LOADBAR_HONEY.includes(sc) ? "honey" : (state.mode === "rest" ? "teal" : "coral"));
+    const leaf = document.getElementById("app-loadbar-leaf"); if (leaf) leaf.src = `assets/leafbit-${col}.png`;
+    document.body.dataset.loadbar = col; document.body.classList.add("is-loading");
+  }, 250);
+}
+function loadbarStop() {
+  loadbarPending = Math.max(0, loadbarPending - 1);
+  if (loadbarPending === 0) { clearTimeout(loadbarTimer); document.body.classList.remove("is-loading"); }
 }
 
 const SCREEN_IDS = ["profile-select","profile-create","profile-edit","profile-view","favorites","onboarding","home","dashboard","goal-create","goal-detail","breathing-select","breathing","music-select","music","muscle-select","pmr","self-massage","burnout-info","mentors","forum-select","forum","stats","messages","chat","coach","weekly","consent","legal"];
@@ -714,10 +736,31 @@ function restContinueInfo(last) {
   if (last.kind === "massage") return { icon: "ti-hand-stop", title: last.done ? "Self-massage" : `Self-massage · Βήμα ${last.step + 1}/${SELF_MASSAGE_STEPS.length}` };
   return null;
 }
+// «Προτείνω»: μία άσκηση ανάλογα με την ώρα της ημέρας. Ο αντίστοιχος κύκλος (Αναπνοές/Μασάζ/Μουσική) τονίζεται.
+function restSuggestion() {
+  const h = new Date().getHours();
+  if (h >= 22 || h < 5) return { kind: "breathing", technique: "478", story: "breathing", title: "Αναπνοή 4-7-8 · 5′", why: "Είναι αργά. Βοηθά το σώμα να ετοιμαστεί για ύπνο." };
+  if (h < 11) return { kind: "breathing", technique: "box", story: "breathing", title: "Box Breathing · 3′", why: "Για να ξεκινήσεις τη μέρα ήρεμα και συγκεντρωμένα." };
+  if (h < 17) return { kind: "massage", story: "massage", title: "Self-massage αυχένα & ώμων · 2′", why: "Μετά από ώρες στην οθόνη, ο αυχένας και οι ώμοι θα το εκτιμήσουν." };
+  return { kind: "music", technique: "heartbeat", story: "music", title: "Μουσική · Heart Beat", why: "Για να αφήσεις πίσω την ένταση της μέρας." };
+}
+function renderRestSuggestion() {
+  const sg = restSuggestion();
+  document.getElementById("rest-suggest-title").textContent = sg.title;
+  document.getElementById("rest-suggest-why").textContent = sg.why;
+  document.querySelectorAll(".rest-story").forEach((b) => b.classList.toggle("suggested", b.dataset.story === sg.story));
+}
+document.getElementById("rest-suggest-btn").addEventListener("click", () => {
+  const sg = restSuggestion(); setMode("rest");
+  if (sg.kind === "breathing") { state.selectedBreathingTechnique = sg.technique; stopBreathing(); applyBreathingTechnique(); showScreen("breathing"); }
+  else if (sg.kind === "massage") { stopSm(); showScreen("self-massage"); }
+  else { state.selectedMusicCategory = sg.technique; applyMusicCategory(); showScreen("music"); }
+});
 function renderRestContinue() {
+  renderRestSuggestion();
   const btn = document.getElementById("rest-continue"); if (!btn) return;
   const last = readRestLast(); const info = restContinueInfo(last);
-  btn.hidden = !info; if (!info) return;
+  btn.hidden = !info; document.getElementById("rest-recent-label").hidden = !info; if (!info) return;
   document.getElementById("rest-continue-icon").className = `ti ${info.icon}`;
   document.getElementById("rest-continue-when").textContent = restWhenLabel(last.at);
   document.getElementById("rest-continue-title").textContent = info.title;
@@ -1335,13 +1378,13 @@ async function openChat(partner) {
   stopChatPolling();
   // Κάθε 3" ελέγχουμε για νέα μηνύματα όσο ο χρήστης παραμένει σε αυτή τη
   // συνομιλία — έτσι δεν χρειάζεται να βγει/ξαναμπεί για να τα δει.
-  state.chatPollTimer = setInterval(loadChatMessages, 3000);
+  state.chatPollTimer = setInterval(() => loadChatMessages(true), 3000);
 }
-async function loadChatMessages() {
+async function loadChatMessages(silent) {
   const c=document.getElementById("chat-messages"); if(!state.chatPartner) return;
   const wasEmpty = c.querySelector(".empty-state");
   if (!c.children.length || wasEmpty) c.innerHTML=`<p class="empty-state">Φόρτωση…</p>`;
-  try { const res=await apiFetch(`${API_BASE}/messages/${state.chatPartner.id}`); const msgs=await res.json();
+  try { const res=await apiFetch(`${API_BASE}/messages/${state.chatPartner.id}`, silent ? { silent: true } : {}); const msgs=await res.json();
     const nearBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 60;
     if (!msgs.length) c.innerHTML=`<p class="empty-state">Καμία συνομιλία ακόμα.</p>`;
     else c.innerHTML = msgs.map((m)=>{ const mine=state.currentProfile&&m.fromProfileId===state.currentProfile.id; return `<div class="chat-bubble ${mine?"mine":"theirs"}">${escapeHtml(m.text)}</div>`; }).join("");
@@ -2077,7 +2120,14 @@ document.getElementById("help-now-close").addEventListener("click", closeHelpNow
 document.getElementById("help-now-overlay").addEventListener("click", (e) => { if (e.target.id === "help-now-overlay") closeHelpNow(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("help-now-overlay").hidden) closeHelpNow(); });
 
-(async function initApp() {
+// Οθόνη φόρτωσης: φεύγει απαλά μόλις είναι έτοιμη η πρώτη οθόνη (τουλάχιστον ~0.9″ για να μην «αναβοσβήνει»).
+const SPLASH_SHOWN_AT = Date.now();
+function hideSplash() {
+  const el = document.getElementById("app-splash"); if (!el || el.classList.contains("out")) return;
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 600); }, Math.max(0, 900 - (Date.now() - SPLASH_SHOWN_AT)));
+}
+setTimeout(hideSplash, 12000);  // ασφάλεια: ποτέ κολλημένη οθόνη φόρτωσης
+(async function initApp() { try {
   // Μετά την επιστροφή από τη Google, το Supabase διαβάζει τη σύνδεση από το URL.
   const { data } = await supabaseClient.auth.getSession();
   if (window.location.hash.includes("access_token") || window.location.search.includes("code=")) history.replaceState(null, "", window.location.pathname);
@@ -2090,4 +2140,4 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !documen
     // Πρώτη φορά σε αυτή τη συσκευή: οι τρεις κάρτες καθοδήγησης, μετά εκεί που θα διαλέξει.
     state.guest = true; renderGuestChip(); state.onboardingSlide = 0; renderOnboardingSlide(); showScreen("onboarding");
   } else enterGuest("home");
-})();
+} finally { hideSplash(); } })();

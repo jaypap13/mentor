@@ -1165,3 +1165,56 @@ body.has-tabbar[data-screen="profile-edit"]:has(#pf-savebar:not([hidden])) .help
 .iv-tip-box > .ti { font-size: 19px; color: var(--accent-strong, var(--text)); margin-top: 2px; flex-shrink: 0; }
 .iv-action { -webkit-appearance: none; appearance: none; font: inherit; margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: none; background: var(--accent-strong, #4d8272); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .iv-action .ti { font-size: 14px; }
+
+/* ── Οθόνη φόρτωσης (άνοιγμα εφαρμογής): χρώμα αρχικής, logo, φύλλα που πέφτουν ── */
+.app-splash { position: fixed; inset: 0; z-index: 3000; background: #fbf0e2; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; transition: opacity .55s ease; }
+.app-splash::before { content: ""; position: absolute; inset: 0; opacity: .45; pointer-events: none;
+  background-image: url("assets/leaf-honey-flip.png"), url("assets/leaf-honey.png"), url("assets/leaf-honey-flip.png"), url("assets/leaf-honey.png");
+  background-repeat: no-repeat; background-position: left -30px top -20px, right -30px top -20px, left -30px bottom -20px, right -30px bottom -20px; background-size: 220px auto; }
+.app-splash.out { opacity: 0; pointer-events: none; }
+.app-splash-logo { position: relative; z-index: 2; width: 118px; height: auto; }
+.app-splash-text { position: absolute; bottom: calc(110px + env(safe-area-inset-bottom)); left: 0; right: 0; margin: 0; text-align: center; font-size: 14px; color: #8a6a4f; letter-spacing: .02em; z-index: 2; }
+.app-splash-leaves { position: absolute; inset: 0; z-index: 1; }
+.splash-leaf { position: absolute; top: 0; left: var(--x); animation: splashSway 3s ease-in-out var(--d) infinite; }
+.splash-leaf img { display: block; width: var(--w); height: auto; animation: splashFall var(--t) linear var(--d) infinite; }
+@keyframes splashFall { 0% { transform: translate(0, -60px) rotate(-20deg); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(30px, 105vh) rotate(220deg); opacity: 0; } }
+@keyframes splashSway { 0%, 100% { margin-left: -14px; } 50% { margin-left: 14px; } }
+
+/* ── Γραμμή φόρτωσης στην κορυφή, με φυλλαράκι στο χρώμα της οθόνης ── */
+.app-loadbar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 2500; pointer-events: none; opacity: 0; transition: opacity .25s ease; --lb: #d9a05b; }
+body.is-loading .app-loadbar { opacity: 1; }
+.app-loadbar-fill { height: 100%; width: 0; background: var(--lb); border-radius: 0 3px 3px 0; }
+.app-loadbar-leaf { position: absolute; top: -2px; left: 0; width: 22px; height: auto; filter: drop-shadow(0 1px 2px rgba(0,0,0,.15)); }
+body.is-loading .app-loadbar-fill { animation: loadbarGrow 6s cubic-bezier(.2,.8,.3,1) forwards; }
+body.is-loading .app-loadbar-leaf { animation: loadbarRide 6s cubic-bezier(.2,.8,.3,1) forwards; }
+@keyframes loadbarGrow { 0% { width: 3%; } 100% { width: 92%; } }
+@keyframes loadbarRide { 0% { left: 1%; transform: rotate(0deg); } 100% { left: calc(92% - 18px); transform: rotate(25deg); } }
+body[data-loadbar="coral"] .app-loadbar { --lb: #e8935c; }
+body[data-loadbar="teal"] .app-loadbar { --lb: #6fa393; }
+body[data-loadbar="blue"] .app-loadbar { --lb: #7d9cb8; }
+body[data-loadbar="sage"] .app-loadbar { --lb: #8fa37a; }
+body[data-loadbar="gold"] .app-loadbar { --lb: #c9a227; }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-leaf, .splash-leaf img { animation: none; }
+  .splash-leaf img { transform: translateY(40vh) rotate(30deg); opacity: .8; }
+  body.is-loading .app-loadbar-fill, body.is-loading .app-loadbar-leaf { animation-duration: .01s; }
+}
+
+/* ── Ανάπαυση: κύκλοι (Αναπνοές, Μασάζ, Μουσική) + «Προτείνω» ── */
+.rest-stories { display: flex; justify-content: space-around; margin: 10px 0 16px; }
+.rest-story { -webkit-appearance: none; appearance: none; font: inherit; color: inherit; background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; }
+.rest-story-ring { width: 80px; height: 80px; border-radius: 50%; padding: 3px; background: #b9d2c9; transition: transform .15s; }
+.rest-story.suggested .rest-story-ring { background: conic-gradient(#e8935c, #f3c98f, #6fa393, #e8935c); }
+.rest-story:active .rest-story-ring { transform: scale(.96); }
+.rest-story-img { width: 100%; height: 100%; border-radius: 50%; border: 3px solid var(--bg, #d6e6e1); display: flex; align-items: center; justify-content: center; font-size: 30px; color: #fff; }
+.story-breath { background: linear-gradient(180deg, #bcd7e6, #6fa393); }
+.story-body { background: #d8c3a5; }
+.story-music { background: #2b3d52; color: #9fc6e6; }
+.rest-story-name { font-size: 13.5px; font-weight: 700; }
+.rest-suggest { background: var(--accent-strong, #4d8272); color: #fff; border-radius: 18px; padding: 16px; box-shadow: 0 6px 18px rgba(30, 70, 60, .18); }
+.rest-suggest p { margin: 0; }
+.rest-suggest-label { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.rest-suggest-title { font-size: 19px; font-weight: 800; margin-top: 6px !important; }
+.rest-suggest-why { font-size: 13.5px; line-height: 1.45; opacity: .92; margin-top: 3px !important; }
+.rest-suggest-btn { -webkit-appearance: none; appearance: none; font: inherit; margin-top: 12px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; height: 42px; border: 0; border-radius: 12px; background: #fff; color: var(--accent-strong, #4d8272); font-weight: 800; font-size: 14.5px; cursor: pointer; }
