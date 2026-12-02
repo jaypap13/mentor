@@ -455,9 +455,28 @@ function checkPlanLimit(userId) {
   recent.push(now); planTimes.set(userId, recent);
   return true;
 }
+// Προαιρετικό πλαίσιο που δίνει ο χρήστης στη δημιουργία στόχου (είδος, ώρες/εβδομάδα, προθεσμία).
+// Δέχεται μόνο γνωστές τιμές, ώστε να μη μπαίνει ελεύθερο κείμενο στις οδηγίες.
+const PLAN_GOAL_TYPES = {
+  study: { label: "Σπουδές", hint: "Είναι στόχος σπουδών: βάλε χρόνο για επανάληψη και δοκιμαστικά/ασκήσεις πριν την προθεσμία, και μοίρασε την ύλη σε μικρά κομμάτια." },
+  work: { label: "Δουλειά", hint: "Είναι επαγγελματικός στόχος: οργάνωσε τα βήματα γύρω από συγκεκριμένα παραδοτέα και ενδιάμεσες προθεσμίες." },
+  hobby: { label: "Χόμπι & διασκέδαση", hint: "Είναι χόμπι: κράτα χαλαρό ρυθμό χωρίς πίεση, με βήματα που να είναι ευχάριστα· η απόλαυση μετράει περισσότερο από την ταχύτητα." },
+  health: { label: "Υγεία & σώμα", hint: "Είναι στόχος υγείας/σώματος: αύξανε σταδιακά την προσπάθεια, βάλε μέρες ξεκούρασης και απόφυγε ιατρικές οδηγίες· για ό,τι ιατρικό, πρότεινε επαγγελματία υγείας." },
+};
+const PLAN_DEADLINES = { "2w": "περίπου 2 εβδομάδες", "1m": "περίπου 1 μήνας", "3m": "περίπου 3 μήνες", none: null };
+function planContextText(ctx) {
+  if (!ctx || typeof ctx !== "object") return "";
+  const lines = [];
+  const t = PLAN_GOAL_TYPES[ctx.type];
+  if (t) lines.push(`Είδος στόχου: ${t.label}. ${t.hint}`);
+  const h = Number(ctx.weeklyHours);
+  if (Number.isFinite(h) && h >= 1 && h <= 40) lines.push(`Διαθέσιμος χρόνος: περίπου ${Math.round(h)} ώρες την εβδομάδα. Οι διάρκειες των βημάτων και η συνολική εκτίμηση να χωράνε ρεαλιστικά σε αυτό, μαζί με χρόνο ξεκούρασης.`);
+  if (Object.prototype.hasOwnProperty.call(PLAN_DEADLINES, ctx.deadline)) lines.push(PLAN_DEADLINES[ctx.deadline] ? `Προθεσμία: ${PLAN_DEADLINES[ctx.deadline]} από σήμερα. Αν δεν χωράει ρεαλιστικά, προτίμησε λιγότερα αλλά εφικτά βήματα και πες το στη συνολική εκτίμηση.` : "Δεν υπάρχει προθεσμία· πήγαινε με ήπιο, σταθερό ρυθμό.");
+  return lines.length ? `\n\nΠλαίσιο από τον χρήστη (λάβε το υπόψη στο πλάνο):\n- ${lines.join("\n- ")}` : "";
+}
 app.post("/api/plan", async (req, res) => {
   try {
-    const { goal, attachments } = req.body;
+    const { goal, attachments, context } = req.body;
     if (!goal || !goal.trim()) return res.status(400).json({ error: "Λείπει το πεδίο 'goal'." });
     if (goal.length > PLAN_MAX_GOAL_CHARS) return res.status(400).json({ error: `Ο στόχος είναι πολύ μεγάλος (έως ${PLAN_MAX_GOAL_CHARS} χαρακτήρες).` });
     if (Array.isArray(attachments) && attachments.length > PLAN_MAX_ATTACHMENTS) return res.status(400).json({ error: `Μπορείς να επισυνάψεις έως ${PLAN_MAX_ATTACHMENTS} αρχεία.` });
@@ -469,6 +488,7 @@ app.post("/api/plan", async (req, res) => {
     // καθαρό κείμενο), τα προσθέτουμε στο μήνυμα προς τον μέντορα ώστε να τα
     // λάβει πραγματικά υπόψη στο πλάνο.
     let userMessage = `Ο στόχος μου είναι: ${goal}`;
+    userMessage += planContextText(context);
     const readableAttachments = Array.isArray(attachments)
       ? attachments.filter((a) => a && typeof a.extractedText === "string" && a.extractedText).map((a) => ({ name: String(a.name || "αρχείο").slice(0, 120), extractedText: a.extractedText.slice(0, PLAN_MAX_ATTACHMENT_CHARS) }))
       : [];
