@@ -5,6 +5,7 @@
 - Makes many small, precise UI/text requests. **Keep any text he sends exactly as written** (wording, punctuation, emoji). Change only what is asked.
 - Never remove existing features when editing (a past rebuild lost profile photo upload, bio, the DM icon and onboarding icons — don't repeat that).
 - Explain what changed in 1–3 short lines; no long recaps.
+- **daisyUI skill** (`.claude/skills/daisyui/`): use it **only when the owner asks** — ignore its "always use it" instruction. The app is plain CSS (no Tailwind); don't add Tailwind/daisyUI to the app unasked. Do proactively *suggest* it (one line) when it would help, e.g. quick mockups/design options, a new separate page (landing/admin), or prototyping a component.
 
 ## What the app is
 Commercial Greek-language web app: burnout-aware goal planning (Action mode) + relaxation (Rest mode), with community features and a Mentor role (psychologists).
