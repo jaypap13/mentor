@@ -453,6 +453,7 @@ const PLAN_LIMIT_PER_DAY = 30;
 const PLAN_MAX_GOAL_CHARS = 2000;
 const PLAN_MAX_ATTACHMENTS = 5;
 const PLAN_MAX_ATTACHMENT_CHARS = 6000;
+const DIGEST_MAX_ATTACHMENT_CHARS = 20000; // το έγγραφο με τα σημαντικά διαβάζει περισσότερο από κάθε αρχείο
 const planTimes = new Map();
 function checkPlanLimit(userId) {
   const now = Date.now();
@@ -583,7 +584,7 @@ app.post("/api/goals/:id/digest", async (req, res) => {
     if (!isUuid(req.params.id)) return res.status(404).json({ error: "Δεν βρέθηκε." });
     const attachments = Array.isArray(req.body && req.body.attachments) ? req.body.attachments.slice(0, PLAN_MAX_ATTACHMENTS) : [];
     const files = attachments.filter((a) => a && typeof a.extractedText === "string" && a.extractedText.trim())
-      .map((a) => ({ name: String(a.name || "αρχείο").slice(0, 120), text: a.extractedText.slice(0, PLAN_MAX_ATTACHMENT_CHARS) }));
+      .map((a) => ({ name: String(a.name || "αρχείο").slice(0, 120), text: a.extractedText.slice(0, DIGEST_MAX_ATTACHMENT_CHARS) }));
     if (!files.length) return res.status(400).json({ error: "Δεν υπάρχουν αρχεία με κείμενο που να διαβάζεται." });
     if (!(await hasAiConsent(req))) return res.status(403).json(AI_CONSENT_ERROR);
     const { data: goal, error } = await req.sb.from("goals").select(GOAL_SELECT).eq("id", req.params.id).maybeSingle();
@@ -598,7 +599,7 @@ app.post("/api/goals/:id/digest", async (req, res) => {
     });
     let msg = `Στόχος: ${goal.title}\n\nΒήματα του πλάνου:${stepsText}\nΑρχεία του χρήστη:\n`;
     files.forEach((f) => { msg += `\n--- Αρχείο: ${f.name} ---\n${f.text}\n`; });
-    const digest = cleanDigest(extractJson(await callClaude(DIGEST_SYSTEM_PROMPT, msg, 4000)), stepRefs, files.map((f) => f.name));
+    const digest = cleanDigest(extractJson(await callClaude(DIGEST_SYSTEM_PROMPT, msg, 5000)), stepRefs, files.map((f) => f.name));
     if (!digest.overview && !digest.keyPoints.length) throw new Error("Κενό έγγραφο.");
     digest.goalTitle = goal.title;
     digest.sourceFiles = files.map((f) => f.name);

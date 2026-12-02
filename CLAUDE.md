@@ -19,7 +19,7 @@ Commercial Greek-language web app: burnout-aware goal planning (Action mode) + r
 
 ## Key features (keep working)
 - Profiles: username (case-insensitive unique), photo or emoji avatar, bio, role User/Mentor (**not preselected** at creation). Username/avatar changes cascade to forum posts.
-- Goals: AI plan (WBS + SMART, easy→medium→hard), file attachments read by the AI (txt/md/csv/json, PDF ≤20 pages, DOCX, images via OCR `eng+ell`, 6000 chars each), subgoal toggle with celebration message.
+- Goals: AI plan (WBS + SMART, easy→medium→hard), file attachments read by the AI (txt/md/csv/json, PDF ≤20 pages, DOCX, images via OCR `eng+ell`; up to 20,000 chars each are extracted — the plan uses the first 6,000, the attachments digest "Τα σημαντικά από τα αρχεία σου" uses all 20,000), subgoal toggle with celebration message.
 - Rest: 3 breathing techniques ("Πάτα Έναρξη" label fits in the circle), PMR with click-to-jump on body regions (`<g class="pmr-hit" data-region>` with transparent hit rects), self-massage with "Επόμενο" button, music (Heart Beat / Alpha / Theta / Binaural — YouTube + Spotify embeds in `MUSIC_CATEGORIES`).
 - Community: forum boards `a`="Learn" (mentor-only write, incl. replies) and `b`="Get involved" (open); mentor search; read-only profile view; DMs with 3s polling.
 - Burnout Info: 5 texts written by the owner — do not rewrite.

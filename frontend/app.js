@@ -312,12 +312,14 @@ async function extractTextFromImage(file) {
   return data.text;
 }
 
+// Έως 20.000 χαρακτήρες ανά αρχείο (για το έγγραφο με τα σημαντικά). Στο πλάνο ο server κρατά τους πρώτους 6.000.
+const ATTACHMENT_TEXT_LIMIT = 20000;
 async function extractAttachmentText(file) {
   try {
-    if (isPlainTextFile(file)) return (await readFileAsText(file)).slice(0, 6000);
-    if (isPdfFile(file)) return (await extractTextFromPdf(file)).slice(0, 6000);
-    if (isDocxFile(file)) return (await extractTextFromDocx(file)).slice(0, 6000);
-    if (isImageFile(file)) return (await extractTextFromImage(file)).slice(0, 6000);
+    if (isPlainTextFile(file)) return (await readFileAsText(file)).slice(0, ATTACHMENT_TEXT_LIMIT);
+    if (isPdfFile(file)) return (await extractTextFromPdf(file)).slice(0, ATTACHMENT_TEXT_LIMIT);
+    if (isDocxFile(file)) return (await extractTextFromDocx(file)).slice(0, ATTACHMENT_TEXT_LIMIT);
+    if (isImageFile(file)) return (await extractTextFromImage(file)).slice(0, ATTACHMENT_TEXT_LIMIT);
   } catch (err) {
     console.error("Δεν ήταν δυνατή η ανάγνωση του αρχείου:", file.name, err);
     return null;
