@@ -77,8 +77,9 @@
         <div class="profile-header"><img class="brand-logo" src="assets/app-icon-192.png" alt="" /><span>Mentor</span></div>
         <h1 class="consent-title">Λίγα πράγματα πριν ξεκινήσουμε</h1>
         <p class="profile-intro">Το Mentor σε βοηθά να οργανώνεις στόχους και να ξεκουράζεσαι. Δεν είναι ιατρική ή ψυχοθεραπευτική υπηρεσία.</p>
-        <label class="consent-row"><input type="checkbox" id="consent-age" /><span>Είμαι τουλάχιστον 16 ετών και αποδέχομαι τους <a href="#" data-legal="terms">Όρους Χρήσης</a>. Έχω διαβάσει την <a href="#" data-legal="privacy">Πολιτική Απορρήτου</a>. <em class="consent-req">(υποχρεωτικό)</em></span></label>
-        <div class="consent-row consent-age-group" role="radiogroup" aria-labelledby="consent-adult-label"><span><strong id="consent-adult-label">Είσαι 18 ετών ή μεγαλύτερος/η;</strong>
+        <label class="consent-row"><input type="checkbox" id="consent-age" /><span>Είμαι τουλάχιστον 18 ετών και αποδέχομαι τους <a href="#" data-legal="terms">Όρους Χρήσης</a>. Έχω διαβάσει την <a href="#" data-legal="privacy">Πολιτική Απορρήτου</a>. <em class="consent-req">(υποχρεωτικό)</em></span></label>
+        <!-- Προσωρινά μόνο 18+ (ADULTS_ONLY στο app.js και στο server.js): η ερώτηση 18+/16–17 κρύβεται. -->
+        <div class="consent-row consent-age-group" hidden role="radiogroup" aria-labelledby="consent-adult-label"><span><strong id="consent-adult-label">Είσαι 18 ετών ή μεγαλύτερος/η;</strong>
           <span class="consent-radios"><label><input type="radio" name="consent-adult" value="yes" /> Ναι</label><label><input type="radio" name="consent-adult" value="no" /> Όχι, είμαι 16–17</label></span>
           <em class="consent-req">Υποχρεωτικό</em></span></div>
         <label class="consent-row"><input type="checkbox" id="consent-health" /><span>Συναινώ στην επεξεργασία των στόχων, της ενέργειάς μου και όσων γράφω στο Mentor, ακόμα κι αν αφορούν την ψυχική μου υγεία, ώστε να λειτουργεί η εφαρμογή. Μπορώ να το ανακαλέσω από το προφίλ μου. <em class="consent-req">(υποχρεωτικό για να λειτουργήσει η εφαρμογή)</em></span></label>

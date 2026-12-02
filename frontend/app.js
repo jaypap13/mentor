@@ -2056,9 +2056,12 @@ function openConsent() {
   showScreen("consent");
 }
 document.getElementById("consent-signout").addEventListener("click", signOut);
+// Προσωρινά μόνο 18+: το πρώτο κουτάκι λέει «τουλάχιστον 18 ετών» και η ερώτηση 18+/16–17 είναι κρυμμένη.
+// Για να ξαναμπούν οι 16–17: false εδώ και στο server.js, και αφαίρεσε το hidden από το .consent-age-group.
+const ADULTS_ONLY = true;
 // «Συνέχεια»: ανενεργό μέχρι να τσεκαριστούν τα υποχρεωτικά (και να απαντηθεί η ερώτηση 18+).
 function updateConsentSubmit() {
-  const ready = document.getElementById("consent-age").checked && document.getElementById("consent-health").checked && Boolean(document.querySelector('input[name="consent-adult"]:checked'));
+  const ready = document.getElementById("consent-age").checked && document.getElementById("consent-health").checked && (ADULTS_ONLY || Boolean(document.querySelector('input[name="consent-adult"]:checked')));
   document.getElementById("consent-submit").disabled = !ready;
 }
 ["consent-age", "consent-health"].forEach((id) => document.getElementById(id).addEventListener("change", updateConsentSubmit));
@@ -2067,12 +2070,12 @@ document.getElementById("consent-submit").addEventListener("click", async () => 
   const errorEl = document.getElementById("consent-error"); errorEl.hidden = true;
   const body = {
     age16: document.getElementById("consent-age").checked,
-    adult: (() => { const r = document.querySelector('input[name="consent-adult"]:checked'); return r ? r.value === "yes" : null; })(),
+    adult: ADULTS_ONLY ? document.getElementById("consent-age").checked : (() => { const r = document.querySelector('input[name="consent-adult"]:checked'); return r ? r.value === "yes" : null; })(),
     termsPrivacy: document.getElementById("consent-age").checked, // ίδιο κουτάκι με το 16+
     healthData: document.getElementById("consent-health").checked,
     ai: document.getElementById("consent-ai").checked,
   };
-  if (!body.age16) { errorEl.textContent = "Η εφαρμογή απευθύνεται σε άτομα 16 ετών και άνω."; errorEl.hidden = false; return; }
+  if (!body.age16) { errorEl.textContent = ADULTS_ONLY ? "Η εφαρμογή απευθύνεται σε άτομα 18 ετών και άνω." : "Η εφαρμογή απευθύνεται σε άτομα 16 ετών και άνω."; errorEl.hidden = false; return; }
   if (body.adult === null) { errorEl.textContent = "Πες μας αν είσαι 18 ετών ή μεγαλύτερος/η."; errorEl.hidden = false; return; }
   if (!body.termsPrivacy || !body.healthData) { errorEl.textContent = "Για να συνεχίσεις, τσέκαρε τα υποχρεωτικά σημεία."; errorEl.hidden = false; return; }
   const btn = document.getElementById("consent-submit"); btn.disabled = true;

@@ -167,7 +167,9 @@ async function removeOldPhoto(req, oldUrl, newUrl) {
 // ─────────────────────────── Συγκαταθέσεις (GDPR) ───────────────────────────
 // Όταν έρθουν τα τελικά κείμενα από τον δικηγόρο, άλλαξε την έκδοση: όλοι οι χρήστες
 // θα ξαναδούν την οθόνη συγκαταθέσεων στην επόμενη σύνδεση.
-const CONSENT_VERSION = "2026-11-draft";
+const CONSENT_VERSION = "2026-12-draft";
+// Προσωρινά μόνο 18+ (ίδια σημαία στο frontend/app.js). Με false ξαναδεχόμαστε 16–17.
+const ADULTS_ONLY = true;
 const REQUIRED_CONSENTS = ["age_16", "terms_privacy"];
 const AI_CONSENT_ERROR = { error: "Οι λειτουργίες AI είναι απενεργοποιημένες. Μπορείς να τις ενεργοποιήσεις από το προφίλ σου, στο «Τα δεδομένα μου».", code: "ai_consent" };
 
@@ -224,6 +226,7 @@ app.post("/api/consents", async (req, res) => {
   const { age16, adult, termsPrivacy, healthData, ai } = req.body || {};
   if (age16 !== true) return res.status(400).json({ error: "Η εφαρμογή απευθύνεται σε άτομα 16 ετών και άνω." });
   if (typeof adult !== "boolean") return res.status(400).json({ error: "Πες μας αν είσαι 18 ετών ή μεγαλύτερος/η." });
+  if (ADULTS_ONLY && adult !== true) return res.status(400).json({ error: "Η εφαρμογή απευθύνεται σε άτομα 18 ετών και άνω." });
   if (termsPrivacy !== true || healthData !== true) return res.status(400).json({ error: "Για να συνεχίσεις, χρειάζεται να αποδεχτείς τα υποχρεωτικά σημεία." });
   const rows = [
     { kind: "age_16", granted: true }, { kind: "terms_privacy", granted: true }, { kind: "health_data", granted: true },
