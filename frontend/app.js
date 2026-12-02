@@ -84,6 +84,7 @@ function showScreen(name) {
   window.scrollTo(0, 0);
   if (name === "home") { applyCoachAvatar(); maybeShowInstallPrompt(); if (COACH_NUDGES_ENABLED) loadCoachNudge(); renderHomeBalance(); }
   if (name === "coach") openCoach();
+  if (name === "goal-create" && !document.getElementById("goal-input").value.trim()) resetGoalContext();
   if (name === "self-massage" && !smState.running && !smState.done) showSmStep();
   if (name === "weekly") loadWeekly();
 }
@@ -355,13 +356,40 @@ document.getElementById("goal-attach-input").addEventListener("change", async (e
   e.target.value = "";
 });
 
+// ── Προαιρετικό πλαίσιο στόχου: είδος, ώρες την εβδομάδα, προθεσμία ──
+const GOAL_HOURS_STEPS = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
+const goalCtx = { type: null, hoursIdx: 0, deadline: null };
+function renderGoalContext() {
+  document.querySelectorAll(".goal-type").forEach((b) => { const on = b.dataset.goalType === goalCtx.type; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+  document.querySelectorAll(".goal-deadline").forEach((b) => { const on = b.dataset.deadline === goalCtx.deadline; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+  const h = GOAL_HOURS_STEPS[goalCtx.hoursIdx];
+  document.getElementById("goal-hours-num").textContent = h ? String(h) : "—";
+  const perDay = Math.max(5, Math.round((h * 60) / 7 / 5) * 5);
+  document.getElementById("goal-hours-day").textContent = h ? `${h === 1 ? "ώρα" : "ώρες"} · ≈ ${perDay >= 60 ? (perDay / 60).toFixed(perDay % 60 ? 1 : 0).replace(".", ",") + " ώρ." : perDay + "′"} την ημέρα` : "πάτα + αν θες να το ορίσεις";
+  document.getElementById("goal-hours-minus").disabled = goalCtx.hoursIdx === 0;
+  document.getElementById("goal-hours-plus").disabled = goalCtx.hoursIdx === GOAL_HOURS_STEPS.length - 1;
+}
+function goalContext() {
+  const ctx = {}; const h = GOAL_HOURS_STEPS[goalCtx.hoursIdx];
+  if (goalCtx.type) ctx.type = goalCtx.type;
+  if (h) ctx.weeklyHours = h;
+  if (goalCtx.deadline) ctx.deadline = goalCtx.deadline;
+  return Object.keys(ctx).length ? ctx : undefined;
+}
+function resetGoalContext() { goalCtx.type = null; goalCtx.hoursIdx = 0; goalCtx.deadline = null; renderGoalContext(); }
+document.querySelectorAll(".goal-type").forEach((b) => b.addEventListener("click", () => { goalCtx.type = goalCtx.type === b.dataset.goalType ? null : b.dataset.goalType; renderGoalContext(); }));
+document.querySelectorAll(".goal-deadline").forEach((b) => b.addEventListener("click", () => { goalCtx.deadline = goalCtx.deadline === b.dataset.deadline ? null : b.dataset.deadline; renderGoalContext(); }));
+document.getElementById("goal-hours-minus").addEventListener("click", () => { goalCtx.hoursIdx = Math.max(0, goalCtx.hoursIdx - 1); renderGoalContext(); });
+document.getElementById("goal-hours-plus").addEventListener("click", () => { goalCtx.hoursIdx = Math.min(GOAL_HOURS_STEPS.length - 1, goalCtx.hoursIdx + 1); renderGoalContext(); });
+renderGoalContext();
+
 document.getElementById("generate-plan-btn").addEventListener("click", async () => {
   const input = document.getElementById("goal-input"); const errorEl = document.getElementById("goal-error"); const loadingEl = document.getElementById("goal-loading");
   const goal = input.value.trim(); errorEl.hidden = true;
   if (!goal) { errorEl.textContent = "Γράψε πρώτα τον στόχο σου."; errorEl.hidden = false; return; }
   loadingEl.hidden = false; document.getElementById("generate-plan-btn").disabled = true;
   try {
-    const res = await apiFetch(`${API_BASE}/plan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ goal, attachments: state.selectedAttachments }) });
+    const res = await apiFetch(`${API_BASE}/plan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ goal, attachments: state.selectedAttachments, context: goalContext() }) });
     const data = await res.json().catch(() => null);
     if (!res.ok) {
       errorEl.textContent = (data && data.error) || `Σφάλμα (${res.status}). Δοκίμασε ξανά.`;
@@ -1712,22 +1740,63 @@ function openCoachAvatarPicker() {
   grid.querySelectorAll("[data-coach-avatar]").forEach((b) => b.addEventListener("click", () => {
     lsSet(coachAvatarKey(), b.dataset.coachAvatar);
     document.getElementById("coach-avatar-overlay").hidden = true;
-    applyCoachAvatar();
+    applyCoachAvatar(); showCoachStyleHint();
   }));
   document.getElementById("coach-avatar-overlay").hidden = false;
 }
+// ── Ρυθμίσεις ύφους του coach (γρανάζι) + ένδειξη την πρώτη φορά ──
+function coachStyleKey() { return "mentor_coach_style_" + ((state.currentProfile && state.currentProfile.id) || "guest"); }
+function coachStyleHintKey() { return "mentor_coach_style_hint_" + ((state.currentProfile && state.currentProfile.id) || "guest"); }
+function readCoachStyle() { try { const v = JSON.parse(lsGet(coachStyleKey()) || "null"); return v && typeof v === "object" ? v : null; } catch (e) { return null; } }
+function showCoachStyleHint() {
+  if (lsGet(coachStyleHintKey())) return;
+  document.getElementById("coach-gear-dot").hidden = false;
+  document.getElementById("coach-gear-tip").hidden = false;
+}
+function dismissCoachStyleHint() {
+  lsSet(coachStyleHintKey(), "1");
+  document.getElementById("coach-gear-dot").hidden = true;
+  document.getElementById("coach-gear-tip").hidden = true;
+}
+const CS_IDS = { length: "cs-length", humor: "cs-humor", push: "cs-push" };
+function coachStyleExample(st) {
+  const short = st.length < 50, h = st.humor;
+  let t;
+  if (h > 66) t = short ? "Μικρό βήμα σήμερα: 15′ επανάληψη. Ο καναπές μετά το έχει κερδίσει 😉" : "Ο εγκέφαλός σου μάλλον ζήτησε «άδεια» σήμερα 😄 Ας του δώσουμε μισή: 15′ επανάληψη και μετά καναπές, χωρίς τύψεις. Αύριο συνεχίζουμε με φρέσκες μπαταρίες.";
+  else if (h < 34) t = short ? "Κάνε σήμερα μόνο ένα μικρό βήμα: 15′ επανάληψη." : "Η κούραση δείχνει ότι χρειάζεσαι πιο ήπιο ρυθμό. Ας κρατήσουμε σήμερα μόνο ένα μικρό βήμα, 15′ επανάληψη, και μετά ξεκούραση. Αύριο συνεχίζουμε κανονικά.";
+  else t = short ? "Ας κάνουμε σήμερα κάτι μικρό: 15′ επανάληψη. Μετά, ξεκούραση." : "Καταλαβαίνω ότι είσαι κουρασμένος/η. Ας κάνουμε σήμερα κάτι μικρό, 15′ επανάληψη, και μετά δώσε στον εαυτό σου χρόνο να ξεκουραστεί. Αύριο θα είναι πιο εύκολο.";
+  if (st.push < 34) t = "Δεν χρειάζεται να κάνεις πολλά σήμερα. " + t;
+  else if (st.push > 66) t += " Θες να ξεκινήσουμε τώρα;";
+  return t;
+}
+function currentCsValues() { const st = {}; Object.entries(CS_IDS).forEach(([k, id]) => { st[k] = Number(document.getElementById(id).value); }); return st; }
+function renderCsExample() { document.getElementById("cs-example-text").textContent = coachStyleExample(currentCsValues()); }
+function openCoachStyle() {
+  dismissCoachStyleHint();
+  const st = readCoachStyle() || { length: 50, humor: 50, push: 50 };
+  Object.entries(CS_IDS).forEach(([k, id]) => { document.getElementById(id).value = Number.isFinite(st[k]) ? st[k] : 50; });
+  renderCsExample(); applyCoachAvatar();
+  document.getElementById("coach-style-overlay").hidden = false;
+}
+document.getElementById("coach-gear-btn").addEventListener("click", openCoachStyle);
+document.getElementById("coach-gear-tip-ok").addEventListener("click", dismissCoachStyleHint);
+Object.values(CS_IDS).forEach((id) => document.getElementById(id).addEventListener("input", renderCsExample));
+document.getElementById("cs-save").addEventListener("click", () => { lsSet(coachStyleKey(), JSON.stringify(currentCsValues())); document.getElementById("coach-style-overlay").hidden = true; });
+document.getElementById("coach-style-close").addEventListener("click", () => { document.getElementById("coach-style-overlay").hidden = true; });
+document.getElementById("coach-style-overlay").addEventListener("click", (e) => { if (e.target.id === "coach-style-overlay") e.currentTarget.hidden = true; });
+
 function maybeAskCoachCustomize() {
-  if (lsGet(coachAvatarKey())) return;
+  if (lsGet(coachAvatarKey())) { showCoachStyleHint(); return; }
   showDialog({
     title: "Θέλεις να κάνεις customise τον AI coach σου;",
     text: "Μπορείς να του δώσεις πρόσωπο, διαλέγοντας ένα αβατάρ.",
     buttons: [
       { label: "Ναι", kind: "primary", onClick: () => { openCoachAvatarPicker(); } },
-      { label: "Όχι", onClick: () => { lsSet(coachAvatarKey(), "none"); } },
+      { label: "Όχι", onClick: () => { lsSet(coachAvatarKey(), "none"); showCoachStyleHint(); } },
     ],
   });
 }
-document.getElementById("coach-avatar-close").addEventListener("click", () => { document.getElementById("coach-avatar-overlay").hidden = true; });
+document.getElementById("coach-avatar-close").addEventListener("click", () => { document.getElementById("coach-avatar-overlay").hidden = true; showCoachStyleHint(); });
 document.getElementById("coach-avatar-overlay").addEventListener("click", (e) => { if (e.target.id === "coach-avatar-overlay") e.currentTarget.hidden = true; });
 
 function openCoach() { applyCoachAvatar(); renderCoach(); maybeAskCoachCustomize(); }
@@ -1741,7 +1810,7 @@ async function sendCoachMessage(text) {
   try {
     // Στέλνουμε μόνο τα κανονικά μηνύματα (όχι τα μηνύματα σφάλματος).
     const history = state.coachMessages.filter((m) => !m.failed).map((m) => ({ role: m.role, text: m.text }));
-    const res = await apiFetch(`${API_BASE}/coach`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history }) });
+    const res = await apiFetch(`${API_BASE}/coach`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history, style: readCoachStyle() || undefined }) });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data) reply = { role: "assistant", text: (data && data.error) || "Ο coach δεν απάντησε. Δοκίμασε ξανά.", failed: true };
     else reply = { role: "assistant", text: data.reply, actions: data.actions || [], proposals: data.proposals || [] };

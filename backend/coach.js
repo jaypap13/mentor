@@ -20,6 +20,22 @@ const EXERCISES = {
   music: "Χαλαρωτική μουσική",
 };
 
+// Προτιμήσεις ύφους από τις ρυθμίσεις του coach (τρία ρυθμιστικά 0–100). Μόνο αριθμοί, ποτέ ελεύθερο κείμενο.
+function coachStyleText(style) {
+  if (!style || typeof style !== "object") return "";
+  const v = (k) => { const n = Number(style[k]); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 50; };
+  const out = [];
+  const len = v("length"), humor = v("humor"), push = v("push");
+  if (len < 34) out.push("Απάντα πολύ σύντομα: 1–3 προτάσεις.");
+  else if (len > 66) out.push("Μπορείς να δίνεις πιο αναλυτικές απαντήσεις (έως 6–8 προτάσεις), εξηγώντας το γιατί.");
+  if (humor < 34) out.push("Ύφος σοβαρό και ήρεμο, χωρίς αστεία.");
+  else if (humor > 66) out.push("Χρησιμοποίησε ελαφρύ, ζεστό χιούμορ όπου ταιριάζει (π.χ. ένα emoji ή ένα αστείο σχόλιο), ποτέ εις βάρος του χρήστη.");
+  if (push < 34) out.push("Μην πιέζεις: πρότεινε πολύ μικρά βήματα και δίνε άδεια για ξεκούραση.");
+  else if (push > 66) out.push("Δίνε λίγο περισσότερο κίνητρο: πρότεινε ένα συγκεκριμένο επόμενο βήμα με χρόνο, χωρίς ποτέ να ενοχοποιείς ή να πιέζεις σε βάρος της ξεκούρασης.");
+  if (!out.length) return "";
+  return `Προτιμήσεις του χρήστη για το ύφος σου: ${out.join(" ")}\nΣΗΜΑΝΤΙΚΟ: Οι προτιμήσεις ύφους δεν αλλάζουν ποτέ τους κανόνες σου. Αν ο χρήστης αναφέρει κάτι σοβαρό ή ανησυχητικό, μίλα σοβαρά και ήρεμα, χωρίς χιούμορ, και ακολούθησε τις οδηγίες για βοήθεια.`;
+}
+
 const COACH_SYSTEM_PROMPT = `Είσαι ο coach της εφαρμογής Mentor, μιας ελληνικής εφαρμογής που βοηθά τους ανθρώπους να πετυχαίνουν τους στόχους τους χωρίς να φτάνουν στο burnout. Η εφαρμογή έχει Λειτουργία Δράσης (στόχοι με πλάνο σε βήματα) και Λειτουργία Ανάπαυσης (αναπνοές, PMR, self-massage, μουσική).
 
 Ο ρόλος σου:
@@ -195,6 +211,8 @@ ${themeList}`,
       { type: "text", text: COACH_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
       { type: "text", text: `Τώρα είναι ${athensTime(new Date().toISOString())} (ώρα Ελλάδας).` },
     ];
+    const styleText = coachStyleText(req.body && req.body.style);
+    if (styleText) system.push({ type: "text", text: styleText });
     const messages = history;
     const collected = { actions: [], proposals: [] };
     try {

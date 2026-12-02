@@ -409,6 +409,27 @@
         <button class="back-link" data-nav="dashboard"><i class="ti ti-arrow-left"></i> Πίσω</button>
         <h1>Ποιος είναι ο στόχος σου;</h1>
         <p class="muted">Περίγραψε αναλυτικά το στόχο σου — ο μέντορας θα τον αναλύσει σε ρεαλιστικά βήματα.</p>
+        <!-- Προαιρετικό πλαίσιο για καλύτερο πλάνο: είδος, ώρες την εβδομάδα, προθεσμία. -->
+        <p class="goal-ctx-label">Τι είδους στόχος είναι; <span>(προαιρετικό)</span></p>
+        <div class="goal-type-row" role="radiogroup" aria-label="Είδος στόχου">
+          <button type="button" class="goal-type" data-goal-type="study" aria-pressed="false"><span class="goal-type-emoji">📚</span><strong>Σπουδές</strong></button>
+          <button type="button" class="goal-type" data-goal-type="work" aria-pressed="false"><span class="goal-type-emoji">💼</span><strong>Δουλειά</strong></button>
+          <button type="button" class="goal-type" data-goal-type="hobby" aria-pressed="false"><span class="goal-type-emoji">🎨</span><strong>Χόμπι</strong></button>
+          <button type="button" class="goal-type" data-goal-type="health" aria-pressed="false"><span class="goal-type-emoji">🌿</span><strong>Υγεία</strong></button>
+        </div>
+        <p class="goal-ctx-label">Ώρες την εβδομάδα</p>
+        <div class="goal-hours">
+          <button type="button" class="goal-hours-btn" id="goal-hours-minus" aria-label="Λιγότερες ώρες">−</button>
+          <div class="goal-hours-val"><strong id="goal-hours-num">—</strong><small id="goal-hours-day">πάτα + αν θες να το ορίσεις</small></div>
+          <button type="button" class="goal-hours-btn plus" id="goal-hours-plus" aria-label="Περισσότερες ώρες">+</button>
+        </div>
+        <p class="goal-ctx-label">Προθεσμία</p>
+        <div class="goal-deadline-row" role="radiogroup" aria-label="Προθεσμία">
+          <button type="button" class="goal-deadline" data-deadline="2w" aria-pressed="false">2 εβδ.</button>
+          <button type="button" class="goal-deadline" data-deadline="1m" aria-pressed="false">1 μήνας</button>
+          <button type="button" class="goal-deadline" data-deadline="3m" aria-pressed="false">3 μήνες</button>
+          <button type="button" class="goal-deadline" data-deadline="none" aria-pressed="false">Χωρίς</button>
+        </div>
         <textarea id="goal-input" rows="4" placeholder="π.χ. Θέλω να μάθω προγραμματισμό και να βρω δουλειά ως developer σε 6 μήνες"></textarea>
 
         <label class="goal-attach-box" id="goal-attach-box">
@@ -730,7 +751,7 @@
       <div class="chat-page">
         <div class="chat-header">
           <button class="back-link" data-nav="home" style="margin:0;"><i class="ti ti-arrow-left"></i> Πίσω</button>
-          <span class="chat-header-avatar coach-avatar"><i class="ti ti-sparkles"></i></span><strong>Coach</strong><button type="button" class="coach-week-btn" data-nav="weekly" title="Η εβδομάδα σου" aria-label="Η εβδομάδα σου"><i class="ti ti-calendar-stats"></i></button>
+          <span class="chat-header-avatar coach-avatar"><i class="ti ti-sparkles"></i></span><strong>Coach</strong><button type="button" class="coach-gear-btn" id="coach-gear-btn" title="Πώς σου μιλάω" aria-label="Ρυθμίσεις: πώς σου μιλάει ο coach"><i class="ti ti-settings"></i><span class="coach-gear-dot" id="coach-gear-dot" hidden></span></button><div class="coach-gear-tip" id="coach-gear-tip" role="status" hidden><b>Νέο!</b> Ρύθμισε εδώ πώς θες να σου μιλάω.<button type="button" id="coach-gear-tip-ok">Εντάξει</button></div><button type="button" class="coach-week-btn" data-nav="weekly" title="Η εβδομάδα σου" aria-label="Η εβδομάδα σου"><i class="ti ti-calendar-stats"></i></button>
         </div>
         <div id="coach-messages" class="chat-messages"></div>
         <div id="coach-quick" class="coach-quick"></div>
@@ -805,6 +826,21 @@
       <h2 id="coach-avatar-title">Διάλεξε τον coach σου</h2>
       <p>Πάτα πάνω σε ένα αβατάρ.</p>
       <div id="coach-avatar-grid" class="coach-avatar-grid"></div>
+    </div>
+  </div>
+
+  <!-- Ρυθμίσεις ύφους του coach (ανοίγουν από το γρανάζι). -->
+  <div id="coach-style-overlay" class="help-now-overlay" hidden>
+    <div class="help-now-card app-dialog-card coach-style-card" role="dialog" aria-modal="true" aria-labelledby="coach-style-title">
+      <button type="button" id="coach-style-close" class="icon-btn help-now-close" aria-label="Κλείσιμο"><i class="ti ti-x"></i></button>
+      <h2 id="coach-style-title">Πώς σου μιλάω</h2>
+      <div class="cs-row"><label for="cs-length">Μήκος απαντήσεων</label><input type="range" id="cs-length" min="0" max="100" step="1" /><div class="cs-ends"><span>Σύντομες</span><span>Αναλυτικές</span></div></div>
+      <div class="cs-row"><label for="cs-humor">Ύφος</label><input type="range" id="cs-humor" min="0" max="100" step="1" /><div class="cs-ends"><span>Σοβαρό</span><span>Με χιούμορ</span></div></div>
+      <div class="cs-row"><label for="cs-push">Πόσο σε σπρώχνω</label><input type="range" id="cs-push" min="0" max="100" step="1" /><div class="cs-ends"><span>Χαλαρά</span><span>Με κίνητρο</span></div></div>
+      <p class="sm-label">Παράδειγμα</p>
+      <div class="cs-example"><span class="chat-header-avatar coach-avatar cs-ex-avatar"><i class="ti ti-sparkles"></i></span><p id="cs-example-text"></p></div>
+      <p class="cs-safety"><i class="ti ti-heart"></i> Σε σοβαρά θέματα μιλάω πάντα σοβαρά, όπως κι αν το ρυθμίσεις.</p>
+      <div class="app-dialog-actions"><button type="button" class="primary" id="cs-save">Αποθήκευση</button></div>
     </div>
   </div>
 
