@@ -143,16 +143,20 @@ async function renderHomeBalance() {
     return;
   }
   const weekAgo = Date.now() - 7 * 864e5;
-  let goals = [], sessions = [];
+  let goals = [], sessions = [], logged = [];
   try {
-    const [g, r] = await Promise.all([apiFetch(`${API_BASE}/goals`), apiFetch(`${API_BASE}/relaxation-sessions`)]);
+    const [g, r, l] = await Promise.all([apiFetch(`${API_BASE}/goals`), apiFetch(`${API_BASE}/relaxation-sessions`), apiFetch(`${API_BASE}/step-log?days=7`, { silent: true }).catch(() => null)]);
     if (g.ok) goals = await g.json();
     if (r.ok) sessions = await r.json();
+    if (l && l.ok) logged = await l.json().catch(() => []);
   } catch (e) {}
+  if (!Array.isArray(logged)) logged = [];
   if (!Array.isArray(goals)) goals = [];
   if (!Array.isArray(sessions)) sessions = [];
   const allSteps = goals.flatMap((g) => (g.milestones || []).flatMap((m) => m.subgoals || []));
-  const steps = allSteps.filter((s) => s.completed && s.completedAt && new Date(s.completedAt) >= weekAgo).length;
+  // + βήματα από στόχους που διαγράφηκαν (μένουν στη ζυγαριά)
+  const steps = allSteps.filter((s) => s.completed && s.completedAt && new Date(s.completedAt) >= weekAgo).length
+    + logged.filter((s) => s.completedAt && new Date(s.completedAt) >= weekAgo).length;
   const rests = sessions.filter((s) => s.timestamp && new Date(s.timestamp) >= weekAgo).length;
   const total = steps + rests;
   const actionPct = total ? Math.round((steps / total) * 100) : 50;

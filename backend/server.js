@@ -253,6 +253,7 @@ app.post("/api/consents/health", async (req, res) => {
         const { error } = await req.sb.from(table).delete().eq("user_id", req.userId);
         if (error) throw error;
       }
+      await req.sb.from("step_log").delete().eq("user_id", req.userId).then(() => {}, () => {});
     }
     const { error } = await req.sb.from("consents").insert({ kind: "health_data", granted, version: CONSENT_VERSION });
     if (error) return sendConsentDbError(res, error);
@@ -282,6 +283,7 @@ app.get("/api/me/export", async (req, res) => {
       q(req.sb.from("favorites").select("post_id, created_at").eq("user_id", uid).order("created_at")),
       q(req.sb.from("messages").select("sender_id, recipient_id, text, created_at").or(`sender_id.eq.${uid},recipient_id.eq.${uid}`).order("created_at")),
     ]);
+    const stepLog = await q(req.sb.from("step_log").select("completed_at").eq("user_id", uid).order("completed_at")).catch(() => []);
     const notificationSettings = await q(req.sb.from("notification_settings").select("messages, forum_replies, quiet_hours, quiet_start, quiet_end, timezone, updated_at").eq("user_id", uid).maybeSingle()).catch(() => null);
     const notificationDevices = await q(req.sb.from("push_subscriptions").select("created_at, last_seen_at").eq("user_id", uid).order("created_at")).catch(() => []);
     const names = {};
@@ -304,6 +306,7 @@ app.get("/api/me/export", async (req, res) => {
       relaxation_sessions: relaxation,
       forum_posts: posts.map((p) => ({ ...p, board: p.board === "a" ? "Learn" : "Get involved" })),
       favorites,
+      completed_steps_of_deleted_goals: stepLog.map((s) => s.completed_at),
       notification_settings: notificationSettings,
       notification_devices: notificationDevices,
       messages: messages.map((m) => ({ direction: m.sender_id === uid ? "sent" : "received", with: names[m.sender_id === uid ? m.recipient_id : m.sender_id] || null, text: m.text, created_at: m.created_at })),
@@ -547,8 +550,34 @@ app.get("/api/goals/:id", async (req, res) => {
     res.json(goal);
   } catch (err) { sendDbError(res, err); }
 });
+// Τα ολοκληρωμένα βήματα ενός στόχου που διαγράφεται κρατιούνται (μόνο η ώρα τους) στο step_log,
+// ώστε να μετρούν ακόμα στη ζυγαριά Δράσης / Ανάπαυσης. Αν ο πίνακας δεν υπάρχει ακόμα
+// (δεν έχει τρέξει το supabase/step-log.sql), η διαγραφή γίνεται κανονικά.
+async function archiveCompletedSteps(req, goalId) {
+  try {
+    const { data, error } = await req.sb.from("subgoals").select("completed_at").eq("goal_id", goalId).eq("completed", true).not("completed_at", "is", null);
+    if (error) throw error;
+    if (!data.length) return;
+    const { error: insError } = await req.sb.from("step_log").insert(data.map((s) => ({ completed_at: s.completed_at })));
+    if (insError) throw insError;
+  } catch (err) { console.warn("step_log: τα βήματα του στόχου δεν κρατήθηκαν:", err.message || err); }
+}
+async function loggedSteps(req, sinceIso) {
+  try {
+    const { data, error } = await req.sb.from("step_log").select("completed_at").gte("completed_at", sinceIso).order("completed_at");
+    if (error) throw error;
+    return data;
+  } catch (err) { return []; }
+}
+app.get("/api/step-log", async (req, res) => {
+  const days = Math.min(60, Math.max(1, parseInt(req.query.days, 10) || 7));
+  const rows = await loggedSteps(req, new Date(Date.now() - days * 864e5).toISOString());
+  res.json(rows.map((r) => ({ completedAt: r.completed_at })));
+});
+
 app.delete("/api/goals/:id", async (req, res) => {
   if (!isUuid(req.params.id)) return res.status(404).json({ error: "Δεν βρέθηκε." });
+  await archiveCompletedSteps(req, req.params.id);
   const { data, error } = await req.sb.from("goals").delete().eq("id", req.params.id).select("id, attachments");
   if (error) return sendDbError(res, error);
   if (!data.length) return res.status(404).json({ error: "Δεν βρέθηκε." });
@@ -941,7 +970,7 @@ app.post("/api/messages", async (req, res) => {
 });
 
 // AI coach (συνομιλία, πρόταση για σπάσιμο βημάτων, ειδοποίηση στην αρχική) — βλ. coach.js
-require("./coach")(app, { apiKey: ANTHROPIC_API_KEY, goalSelect: GOAL_SELECT, buildYoutubeSearchUrl, isUuid, sendDbError, interviewThemes: INTERVIEW_THEMES, hasAiConsent, aiConsentError: AI_CONSENT_ERROR });
+require("./coach")(app, { apiKey: ANTHROPIC_API_KEY, goalSelect: GOAL_SELECT, loggedSteps, buildYoutubeSearchUrl, isUuid, sendDbError, interviewThemes: INTERVIEW_THEMES, hasAiConsent, aiConsentError: AI_CONSENT_ERROR });
 
 // Αυτόματη διαγραφή λογαριασμών μετά από 24 μήνες αδράνειας — βλ. maintenance.js
 require("./maintenance")({ supabaseUrl: SUPABASE_URL, sendPush: require("./push").sendTo });
