@@ -1300,3 +1300,58 @@ body[data-loadbar="gold"] .app-loadbar { --lb: #c9a227; }
 .digest-glossary dt { font-weight: 700; font-size: 14px; }
 .digest-glossary dd { margin: 0 0 8px; font-size: 14px; }
 .digest-file { font-size: 14px; }
+
+/* ── Στατιστικά: «Τι θέλεις να δεις;» (κάρτες ακορντεόν) ── */
+.stats-intent { border-radius: 20px; overflow: hidden; }
+.stats-intent > .goal-breath-card { box-shadow: none; border-radius: 0; background: transparent; color: inherit; }
+.stats-intent .gb-arrow { transition: transform .2s; }
+.stats-intent.open .gb-arrow { transform: rotate(180deg); }
+.stats-intent-body { display: none; padding: 0 16px 16px; }
+.stats-intent.open .stats-intent-body { display: block; }
+.stats-intent.open { box-shadow: 0 0 0 2px currentColor; }
+.si-done { background: #fff7e4; color: #6b5418; }
+.si-rest { background: #e4efec; color: #3c6b5d; }
+.si-stuck { background: #fbe6dc; color: #9c4a32; }
+.si-week { background: #e3ecf6; color: #2b3d52; }
+.stats-intent-body .stats-summary { margin: 0 0 10px; }
+.stats-intent-body .stats-summary-card, .stats-intent-body .stats-goal-item { border: none; }
+.stats-intent-body .stats-goal-item .title { color: var(--text); }
+.stats-note { margin: 10px 0; font-size: 13px; opacity: .85; }
+.stats-row { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; color: var(--text); }
+.stats-row i { font-size: 18px; vertical-align: -3px; margin-right: 4px; }
+.stats-stuck-item { -webkit-appearance: none; appearance: none; font: inherit; color: var(--text); text-align: left; width: 100%; display: flex; flex-direction: column; gap: 3px; background: #fff; border: none; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
+.stats-stuck-item span { font-size: 13.5px; color: var(--text-secondary); }
+.stats-stuck-item small { font-size: 12px; color: #9c4a32; }
+
+/* ── Κοινότητα: «Τι χρειάζεσαι σήμερα;» ── */
+.cm-learn { background: #eef1e4; color: #3d4c29; }
+.cm-share { background: #fbe6dc; color: #9c4a32; }
+.cm-talk { background: #e3ecf6; color: #2b3d52; }
+.cm-new { background: #7a8f5c; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.cm-recent { margin-top: 20px; background: rgba(255,255,255,.7); border-radius: 20px; padding: 14px 16px; }
+.cm-recent .home-section-label { color: #5f7245; }
+.cm-recent-row { -webkit-appearance: none; appearance: none; font: inherit; color: #4c5a3a; background: none; border: none; padding: 0; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; }
+.cm-avatars { display: flex; flex-shrink: 0; }
+.cm-av { width: 40px; height: 40px; border-radius: 50%; background: #fff; border: 3px solid #e3e6d4; display: flex; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; }
+.cm-av + .cm-av { margin-left: -10px; }
+.cm-av img { width: 100%; height: 100%; object-fit: cover; }
+.cm-recent-text { font-size: 13px; line-height: 1.35; }
+.cm-question { -webkit-appearance: none; appearance: none; font: inherit; margin-top: 12px; width: 100%; text-align: left; display: flex; align-items: center; gap: 10px; background: #7a8f5c; color: #fff; border: none; border-radius: 16px; padding: 12px 14px; font-size: 13.5px; line-height: 1.35; cursor: pointer; }
+.cm-question i { font-size: 20px; flex-shrink: 0; }
+
+/* ── Μηνύματα: «Οι άνθρωποί σου» ── */
+.dm-mentors { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px; }
+.dm-mentor { -webkit-appearance: none; appearance: none; font: inherit; color: inherit; background: none; border: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; max-width: 64px; cursor: pointer; }
+.dm-mentor > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 64px; }
+.dm-mentor-av { width: 48px; height: 48px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; overflow: hidden; }
+.dm-mentor-av img { width: 100%; height: 100%; object-fit: cover; }
+.dm-mentor .mentor-badge { top: auto; bottom: -2px; right: -2px; }
+.dm-find { border: 2px dashed #e2c79c; color: #b9803d; font-weight: 800; font-size: 20px; box-sizing: border-box; }
+.dm-mentor:has(.dm-find) { color: #9a7440; }
+#screen-messages .conversation-card { border: none; border-radius: 18px; }
+.conversation-card.dm-replied { box-shadow: 0 0 0 2px #d9a05b; }
+.dm-role { font-size: 11px; color: #5f7245; font-weight: 700; }
+.dm-when { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 11.5px; color: #9a7440; white-space: nowrap; flex-shrink: 0; }
+.dm-dot { width: 10px; height: 10px; border-radius: 50%; background: #d9a05b; display: block; }
+#screen-messages .conversation-info { min-width: 0; flex: 1; }
+#screen-messages .conversation-preview { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

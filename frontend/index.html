@@ -642,10 +642,23 @@
     <section id="screen-stats" class="screen" hidden>
       <div class="page-wrap narrow">
         <button class="back-link" data-nav="home"><i class="ti ti-arrow-left"></i> Πίσω στην Αρχική</button>
-        <h1>Στατιστικά</h1>
-        <button type="button" class="choice-btn weekly-entry" data-nav="weekly"><i class="ti ti-calendar-stats"></i><span><strong>Η εβδομάδα σου</strong><small>Σύνοψη και πλάνο από τον coach</small></span></button>
-        <div id="stats-summary" class="stats-summary"></div>
-        <div id="stats-goals-list"></div>
+        <h1>Τι θέλεις να δεις;</h1>
+        <p class="muted">Διάλεξε και θα σου δείξουμε μόνο αυτό.</p>
+        <div class="goal-breath-list stats-intents">
+          <div class="stats-intent si-done open" data-stats-panel="done">
+            <button type="button" class="goal-breath-card" aria-expanded="true"><span class="gb-icon"><i class="ti ti-trophy"></i></span><span class="gb-text"><strong>Τι κατάφερα</strong><small>Στόχοι και βήματα που έκλεισες</small></span><i class="ti ti-chevron-down gb-arrow"></i></button>
+            <div class="stats-intent-body"><div id="stats-summary" class="stats-summary"></div><div id="stats-goals-list"></div></div>
+          </div>
+          <div class="stats-intent si-rest" data-stats-panel="rest">
+            <button type="button" class="goal-breath-card" aria-expanded="false"><span class="gb-icon"><i class="ti ti-moon"></i></span><span class="gb-text"><strong>Πόσο ξεκουράστηκα</strong><small>Αναπνοές, PMR, μουσική</small></span><i class="ti ti-chevron-down gb-arrow"></i></button>
+            <div class="stats-intent-body" id="stats-rest"></div>
+          </div>
+          <div class="stats-intent si-stuck" data-stats-panel="stuck">
+            <button type="button" class="goal-breath-card" aria-expanded="false"><span class="gb-icon"><i class="ti ti-focus-2"></i></span><span class="gb-text"><strong>Πού κόλλησα</strong><small>Βήματα που αργούν, με ιδέες να ξεκολλήσεις</small></span><i class="ti ti-chevron-down gb-arrow"></i></button>
+            <div class="stats-intent-body" id="stats-stuck"></div>
+          </div>
+          <button type="button" class="goal-breath-card si-week" data-nav="weekly"><span class="gb-icon"><i class="ti ti-calendar-stats"></i></span><span class="gb-text"><strong>Η εβδομάδα μου</strong><small>Σύνοψη και πλάνο από τον coach</small></span><i class="ti ti-chevron-right gb-arrow"></i></button>
+        </div>
       </div>
     </section>
 
@@ -682,11 +695,15 @@
     <section id="screen-forum-select" class="screen" hidden>
       <div class="page-wrap narrow">
         <button class="back-link" data-nav="home"><i class="ti ti-arrow-left"></i> Πίσω στην Αρχική</button>
-        <h1>Κοινότητα</h1>
-        <div class="technique-list">
-          <button class="technique-card" data-forum-board="a"><i class="ti ti-messages"></i><span><strong>Learn</strong><small id="forum-a-badge"></small></span></button>
-          <button class="technique-card" data-forum-board="b"><i class="ti ti-messages"></i><span><strong>Get involved</strong></span></button>
+        <h1>Τι χρειάζεσαι σήμερα;</h1>
+        <p class="muted">Διάλεξε και θα σε πάμε στο σωστό μέρος.</p>
+        <div class="goal-breath-list">
+          <button type="button" class="goal-breath-card cm-learn" data-forum-board="a"><span class="gb-icon"><i class="ti ti-book-2"></i></span><span class="gb-text"><strong>Να μάθω από ειδικούς</strong><small>Learn · <span id="forum-a-badge"></span></small></span><span class="cm-new" id="forum-a-new" hidden></span><i class="ti ti-chevron-right gb-arrow"></i></button>
+          <button type="button" class="goal-breath-card cm-share" data-forum-board="b"><span class="gb-icon"><i class="ti ti-message-circle"></i></span><span class="gb-text"><strong>Να μοιραστώ και να ακούσω</strong><small>Get involved · ανοιχτό σε όλους</small></span><i class="ti ti-chevron-right gb-arrow"></i></button>
+          <button type="button" class="goal-breath-card cm-talk" data-nav="mentors"><span class="gb-icon"><i class="ti ti-heart"></i></span><span class="gb-text"><strong>Να μιλήσω με κάποιον</strong><small>Βρες μέντορα και στείλε μήνυμα</small></span><i class="ti ti-chevron-right gb-arrow"></i></button>
         </div>
+        <div class="cm-recent" id="forum-recent-mentors" hidden></div>
+        <button type="button" class="cm-question" data-forum-question><i class="ti ti-star"></i><span>Ερώτηση της εβδομάδας: <strong>Τι σε βοήθησε να ξεκουραστείς;</strong></span></button>
       </div>
     </section>
 
@@ -740,9 +757,15 @@
     <section id="screen-messages" class="screen" hidden>
       <div class="page-wrap narrow">
         <button class="back-link" data-nav="home"><i class="ti ti-arrow-left"></i> Πίσω στην Αρχική</button>
-        <h1>Μηνύματα</h1>
-        <div class="search-bar"><i class="ti ti-search"></i><input type="text" id="messages-search" placeholder="Αναζήτηση χρήστη…" /></div>
+        <h1>Οι άνθρωποί σου</h1>
+        <div class="search-bar"><i class="ti ti-search"></i><input type="text" id="messages-search" placeholder="Βρες κάποιον…" /></div>
         <div id="messages-search-results" class="profile-list" style="margin-top:10px;"></div>
+        <p class="home-section-label" style="margin-top:22px;">Οι μέντορές σου</p>
+        <div id="messages-mentors" class="dm-mentors"></div>
+        <div id="messages-replied-wrap" hidden>
+          <p class="home-section-label" style="margin-top:22px;">Σου απάντησαν</p>
+          <div id="messages-replied" class="profile-list"></div>
+        </div>
         <p class="home-section-label" style="margin-top:22px;">Συνομιλίες</p>
         <div id="conversations-list" class="profile-list"></div>
       </div>

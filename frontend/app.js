@@ -934,13 +934,50 @@ document.querySelectorAll("#screen-music-select [data-music-filter]").forEach((f
 function logRelaxationSession(type, technique) { apiFetch(`${API_BASE}/relaxation-sessions`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({type, technique, context:"manual"}) }).catch(()=>{}); }
 
 function formatDuration(ms) { const min=Math.floor(ms/60000); if(min<60) return `${Math.max(min,1)} λεπτά`; const h=Math.floor(min/60); if(h<24) return `${h} ώρες`; const d=Math.floor(h/24); if(d<30) return `${d} ημέρες`; return `${Math.floor(d/30)} μήνες`; }
+// Στατιστικά: κάρτες «Τι θέλεις να δεις;» που ανοίγουν σαν ακορντεόν (η πρώτη ανοιχτή).
+document.querySelectorAll("#screen-stats .stats-intent > .goal-breath-card").forEach((btn) => btn.addEventListener("click", () => {
+  const panel = btn.parentElement; const open = !panel.classList.contains("open");
+  panel.classList.toggle("open", open); btn.setAttribute("aria-expanded", String(open));
+}));
+const DAY_MS = 86400000;
+function relDays(iso) { const d = Math.floor((Date.now() - new Date(iso)) / DAY_MS); return d <= 0 ? "σήμερα" : d === 1 ? "χθες" : `${d} μέρες`; }
 async function loadStats() {
   const summaryEl=document.getElementById("stats-summary"); const listEl=document.getElementById("stats-goals-list"); listEl.innerHTML=`<p class="empty-state">Φόρτωση…</p>`;
+  loadStatsRest(); loadStatsStuck();
   try { const res=await apiFetch(`${API_BASE}/stats`); const data=await res.json();
     summaryEl.innerHTML = `<div class="stats-summary-card"><span class="num">${data.totalCompletedGoals}</span><span class="label">Ολοκληρωμένοι</span></div><div class="stats-summary-card"><span class="num">${data.totalActiveGoals}</span><span class="label">Ενεργοί</span></div>`;
     if (!data.goals.length) { listEl.innerHTML = `<p class="empty-state">Δεν έχεις ολοκληρώσει στόχο ακόμα.</p>`; return; }
-    listEl.innerHTML = data.goals.map((g) => `<div class="stats-goal-item"><p class="title">${escapeHtml(g.title)}</p><div class="stats-goal-row"><span>${new Date(g.completedAt).toLocaleDateString("el-GR")}</span><span class="duration">${formatDuration(g.durationMs)}</span></div></div>`).join("");
+    listEl.innerHTML = data.goals.map((g) => `<div class="stats-goal-item"><p class="title">${escapeHtml(g.title)}</p><div class="stats-goal-row"><span>${new Date(g.completedAt).toLocaleDateString("el-GR")}</span><span class="duration">${formatDuration(g.durationMs)}</span></div></div>`).join("")
+      + (data.averageDurationMs ? `<p class="stats-note">Μέσος χρόνος: ${formatDuration(data.averageDurationMs)} ανά στόχο</p>` : "");
   } catch (e) { listEl.innerHTML = `<p class="empty-state">Σφάλμα.</p>`; }
+}
+async function loadStatsRest() {
+  const el = document.getElementById("stats-rest"); el.innerHTML = `<p class="empty-state">Φόρτωση…</p>`;
+  try { const res = await apiFetch(`${API_BASE}/relaxation-sessions`); const all = await res.json();
+    const week = all.filter((s) => Date.now() - new Date(s.timestamp) < 7 * DAY_MS);
+    const n = (t) => week.filter((s) => s.type === t).length;
+    const rows = [["ti-wind", "Αναπνοές", n("breathing")], ["ti-stretching", "Χαλάρωση μυών", n("muscle-relaxation")], ["ti-music", "Μουσική", n("music")]];
+    el.innerHTML = `<p class="stats-note" style="margin-top:0">Τις τελευταίες 7 μέρες</p>` + rows.map(([i, l, c]) => `<div class="stats-row"><span><i class="ti ${i}"></i> ${l}</span><strong>${c}</strong></div>`).join("")
+      + `<p class="stats-note">${week.length ? `Συνολικά ${all.length} ${all.length === 1 ? "άσκηση" : "ασκήσεις"} ανάπαυσης από την αρχή.` : "Αυτή την εβδομάδα δεν έχεις κάνει ακόμα άσκηση ανάπαυσης."}</p>`
+      + `<button type="button" class="coach-chip primary" data-stats-rest-go><i class="ti ti-leaf"></i> Πάμε για ανάπαυση</button>`;
+    el.querySelector("[data-stats-rest-go]").addEventListener("click", () => goToRestHub());
+  } catch (e) { el.innerHTML = `<p class="empty-state">Σφάλμα.</p>`; }
+}
+async function loadStatsStuck() {
+  const el = document.getElementById("stats-stuck"); el.innerHTML = `<p class="empty-state">Φόρτωση…</p>`;
+  try { const res = await apiFetch(`${API_BASE}/goals`); const goals = await res.json();
+    const stuck = goals.filter((g) => g.status === "active").map((g) => {
+      const subs = (g.milestones || []).flatMap((m) => m.subgoals || []);
+      const next = subs.find((x) => !x.completed); if (!next) return null;
+      const last = subs.filter((x) => x.completed && x.completedAt).map((x) => x.completedAt).sort().pop() || g.createdAt;
+      return { g, next, last, idle: Date.now() - new Date(last) };
+    }).filter((x) => x && x.idle >= 3 * DAY_MS).sort((a, b) => b.idle - a.idle);
+    if (!stuck.length) { el.innerHTML = `<p class="empty-state">Δεν έχεις κολλήσει πουθενά. Συνέχισε έτσι!</p>`; return; }
+    el.innerHTML = stuck.map((x) => `<button type="button" class="stats-stuck-item" data-stuck-goal="${x.g.id}"><strong>${escapeHtml(x.g.title)}</strong><span>Επόμενο βήμα: ${escapeHtml(x.next.title)}</span><small>Τελευταία πρόοδος: ${relDays(x.last)}</small></button>`).join("")
+      + `<p class="stats-note">Ιδέα: σπάσε το επόμενο βήμα σε κάτι που θέλει 10 λεπτά, ή πες στον coach τι σε δυσκολεύει.</p><button type="button" class="coach-chip primary" data-stats-coach><i class="ti ti-sparkles"></i> Μίλα με τον coach</button>`;
+    el.querySelectorAll("[data-stuck-goal]").forEach((b) => b.addEventListener("click", () => openGoal(b.dataset.stuckGoal)));
+    el.querySelector("[data-stats-coach]").addEventListener("click", () => showScreen("coach"));
+  } catch (e) { el.innerHTML = `<p class="empty-state">Σφάλμα.</p>`; }
 }
 
 // Δομή καρτών Συνεντεύξεων. Το κείμενο ΔΕΝ αλλάζει — μόνο χωρίζεται σε κομμάτια.
@@ -1489,14 +1526,36 @@ document.getElementById("profile-view-back").addEventListener("click", () => sho
 document.getElementById("profile-view-message-btn").addEventListener("click", () => { if(state.viewingProfile) openChat(state.viewingProfile); });
 
 document.getElementById("dm-entry-btn").addEventListener("click", () => showScreen("messages"));
+function convCardHtml(x, mine) {
+  const prev = (x.lastFromMe ? "Εσύ: " : "") + x.lastMessage;
+  return `<button class="conversation-card${mine ? " dm-replied" : ""}" data-open-chat-id="${x.partner.id}"><span class="avatar-wrap"><span class="conversation-avatar">${avatarHtml(x.partner,"")}</span>${mentorBadgeHtml(x.partner)}</span><span class="conversation-info"><strong>${escapeHtml(x.partner.username)}${x.partner.role === "mentor" ? ` <span class="dm-role">μέντορας</span>` : ""}</strong><span class="conversation-preview">${escapeHtml(prev)}</span></span>${x.lastAt ? `<span class="dm-when">${escapeHtml(relWhen(x.lastAt))}${mine ? `<i class="dm-dot"></i>` : ""}</span>` : ""}</button>`;
+}
+function relWhen(iso) {
+  const t = new Date(iso), min = Math.floor((Date.now() - t) / 60000);
+  if (min < 60) return "πριν λίγο";
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (t >= today) return t.toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit" });
+  if (t >= today - DAY_MS) return "χθες";
+  if (t >= today - 6 * DAY_MS) return t.toLocaleDateString("el-GR", { weekday: "long" });
+  return t.toLocaleDateString("el-GR", { day: "numeric", month: "short" });
+}
 async function loadConversations() {
   document.getElementById("messages-search").value=""; document.getElementById("messages-search-results").innerHTML="";
-  const c=document.getElementById("conversations-list"); c.innerHTML=`<p class="empty-state">Φόρτωση…</p>`;
+  const c=document.getElementById("conversations-list"), mEl=document.getElementById("messages-mentors"), rWrap=document.getElementById("messages-replied-wrap"), rEl=document.getElementById("messages-replied");
+  c.innerHTML=`<p class="empty-state">Φόρτωση…</p>`; rWrap.hidden=true;
+  const findBtn = `<button type="button" class="dm-mentor" data-dm-find><span class="dm-mentor-av dm-find">+</span><span>Βρες</span></button>`;
+  mEl.innerHTML = findBtn;
   try { const res=await apiFetch(`${API_BASE}/messages/conversations`); const conv=await res.json();
-    if (!conv.length) { c.innerHTML=`<p class="empty-state">Καμία συνομιλία ακόμα.</p>`; return; }
-    c.innerHTML = conv.map((x)=>`<button class="conversation-card" data-open-chat-id="${x.partner.id}"><span class="avatar-wrap"><span class="conversation-avatar">${avatarHtml(x.partner,"")}</span>${mentorBadgeHtml(x.partner)}</span><span class="conversation-info"><strong>${escapeHtml(x.partner.username)}</strong><span class="conversation-preview">${escapeHtml(x.lastMessage)}</span></span></button>`).join("");
-    c.querySelectorAll("[data-open-chat-id]").forEach((btn)=>{ const x=conv.find((x)=>x.partner.id===btn.dataset.openChatId); btn.addEventListener("click",()=>openChat(x.partner)); });
+    const mentors = conv.filter((x) => x.partner.role === "mentor");
+    mEl.innerHTML = mentors.map((x) => `<button type="button" class="dm-mentor" data-open-chat-id="${x.partner.id}"><span class="avatar-wrap"><span class="dm-mentor-av">${avatarHtml(x.partner,"")}</span>${mentorBadgeHtml(x.partner, true)}</span><span>${escapeHtml(x.partner.username)}</span></button>`).join("") + findBtn;
+    // «Σου απάντησαν»: συνομιλίες όπου το τελευταίο μήνυμα ήρθε από τον άλλον (τελευταίες 7 μέρες).
+    const replied = conv.filter((x) => x.lastFromMe === false && Date.now() - new Date(x.lastAt) < 7 * DAY_MS);
+    const rest = conv.filter((x) => !replied.includes(x));
+    rWrap.hidden = !replied.length; rEl.innerHTML = replied.map((x) => convCardHtml(x, true)).join("");
+    c.innerHTML = !conv.length ? `<p class="empty-state">Καμία συνομιλία ακόμα.</p>` : rest.length ? rest.map((x) => convCardHtml(x, false)).join("") : `<p class="empty-state">Όλες οι συνομιλίες σου είναι παραπάνω.</p>`;
+    document.querySelectorAll("#screen-messages [data-open-chat-id]").forEach((btn)=>{ const x=conv.find((x)=>x.partner.id===btn.dataset.openChatId); btn.addEventListener("click",()=>openChat(x.partner)); });
   } catch(e) { c.innerHTML=`<p class="empty-state">Σφάλμα.</p>`; }
+  mEl.querySelector("[data-dm-find]").addEventListener("click", () => showScreen("mentors"));
 }
 document.getElementById("messages-search").addEventListener("input", async (e) => {
   const q=e.target.value.trim().toLowerCase(); const r=document.getElementById("messages-search-results"); if(!q){r.innerHTML="";return;}
@@ -1537,8 +1596,26 @@ const FORUM_BOARD_LABELS = { a: "Learn", b: "Get involved" };
 function isMentor() { return Boolean(state.currentProfile && state.currentProfile.role==="mentor"); }
 // Στο Learn γράφουν (κείμενο, φωτογραφίες, βίντεο) μόνο οι εγκεκριμένοι μέντορες.
 function canWriteLearn() { return isMentor() && Boolean(state.currentProfile.mentorVerified); }
-function renderForumSelect() { document.getElementById("forum-a-badge").textContent = canWriteLearn() ? "Μπορείς να γράψεις" : isMentor() ? "Θα μπορείς να γράψεις μόλις εγκριθείς" : "Μόνο ανάγνωση για σένα"; }
-document.querySelectorAll("#screen-forum-select .technique-card[data-forum-board]").forEach((card)=>card.addEventListener("click", () => {
+function renderForumSelect() {
+  document.getElementById("forum-a-badge").textContent = canWriteLearn() ? "Μπορείς να γράψεις" : isMentor() ? "Θα μπορείς να γράψεις μόλις εγκριθείς" : "Μόνο ανάγνωση για σένα";
+  loadForumSelectActivity();
+}
+// Πόσες νέες δημοσιεύσεις έχει το Learn (7 μέρες) και ποιοι μέντορες έγραψαν πρόσφατα.
+async function loadForumSelectActivity() {
+  const newEl = document.getElementById("forum-a-new"), recEl = document.getElementById("forum-recent-mentors");
+  try { const res = await apiFetch(`${API_BASE}/forum/posts?board=a`, { silent: true }); const posts = await res.json(); if (!Array.isArray(posts)) return;
+    const fresh = posts.filter((p) => Date.now() - new Date(p.createdAt) < 7 * DAY_MS);
+    newEl.hidden = !fresh.length; newEl.textContent = `${fresh.length} ${fresh.length === 1 ? "νέο" : "νέα"}`;
+    const authors = []; posts.forEach((p) => { if (p.profileId && !authors.some((a) => a.profileId === p.profileId)) authors.push(p); });
+    if (!authors.length) { recEl.hidden = true; return; }
+    const first = (posts[0].message || "").split(/[.!;\n]/)[0].trim(); const short = first.length > 40 ? first.slice(0, 40).trim() + "…" : first;
+    recEl.innerHTML = `<p class="home-section-label" style="margin:0 0 10px;">Μέντορες που έγραψαν πρόσφατα</p><button type="button" class="cm-recent-row" data-forum-open="a"><span class="cm-avatars">${authors.slice(0, 4).map((a) => `<span class="cm-av">${avatarHtml(a, "")}</span>`).join("")}</span><span class="cm-recent-text">${short ? `«${escapeHtml(short)}»` : "Νέα δημοσίευση"}${posts.length > 1 ? ` και ${posts.length - 1} ακόμα` : ""}</span></button>`;
+    recEl.hidden = false;
+    recEl.querySelector("[data-forum-open]").addEventListener("click", () => document.querySelector('#screen-forum-select [data-forum-board="a"]').click());
+  } catch (e) { newEl.hidden = true; recEl.hidden = true; }
+}
+document.querySelector("#screen-forum-select [data-forum-question]").addEventListener("click", () => document.querySelector('#screen-forum-select [data-forum-board="b"]').click());
+document.querySelectorAll("#screen-forum-select [data-forum-board]").forEach((card)=>card.addEventListener("click", () => {
   state.selectedForumBoard=card.dataset.forumBoard; document.getElementById("forum-board-title").textContent=FORUM_BOARD_LABELS[state.selectedForumBoard];
   const canWrite = state.selectedForumBoard!=="a" || canWriteLearn();
   document.getElementById("forum-new-post").hidden=!canWrite; document.getElementById("forum-readonly-note").hidden=canWrite;
@@ -2274,7 +2351,7 @@ function openFromNotification(target) {
   if (state.guest || !state.currentProfile) { state.pendingOpen = target; return; }
   if (target.open === "messages") showScreen("messages");
   else if (target.open === "forum") {
-    const card = document.querySelector(`#screen-forum-select .technique-card[data-forum-board="${target.board === "b" ? "b" : "a"}"]`);
+    const card = document.querySelector(`#screen-forum-select [data-forum-board="${target.board === "b" ? "b" : "a"}"]`);
     if (card) card.click(); else showScreen("forum-select");
   } else showScreen("home");
 }

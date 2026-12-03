@@ -1057,7 +1057,7 @@ app.get("/api/messages/conversations", async (req, res) => {
   if (pError) return sendDbError(res, pError);
   res.json(partners.map((p) => {
     const last = lastByPartner.get(p.id);
-    return { partner: { id: p.id, username: p.username, avatar: p.avatar, photo: p.photo_url, role: p.role, mentorVerified: Boolean(p.mentor_verified) }, lastMessage: last.text, lastAt: last.created_at };
+    return { partner: { id: p.id, username: p.username, avatar: p.avatar, photo: p.photo_url, role: p.role, mentorVerified: Boolean(p.mentor_verified) }, lastMessage: last.text, lastAt: last.created_at, lastFromMe: last.sender_id === req.userId };
   }).sort((a, b) => new Date(b.lastAt) - new Date(a.lastAt)));
 });
 app.get("/api/messages/:otherProfileId", async (req, res) => {
