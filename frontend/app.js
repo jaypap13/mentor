@@ -959,6 +959,9 @@ const INTERVIEW_LAYOUT = {
   "Πως μπορείς να αντιμετωπίσεις μια κατάσταση σαν και αυτή;": { icon: "ti-shield-check", breaks: ["Προσπάθησε να μην", "Τέλος,"], list: { from: 0, style: "steps", label: "Βήμα-βήμα" },
     tip: { start: "Για παράδειγμα", icon: "ti-wind", action: { label: "Δοκίμασε μια άσκηση αναπνοής", nav: "breathing-select" } } },
   "Υστερόγραφο:": { highlight: "Όμως, πάντα να θυμάσαι" },
+  // Υπερανάλυση (Βασιλική Ζουριδάκη). Οι φράσεις υπάρχουν μόνο στο δικό της κείμενο, άρα δεν αλλάζει η άλλη συνέντευξη με τους ίδιους τίτλους.
+  "2. Γιατί δυσκολευόμαστε τόσο πολύ να σταματήσουμε να σκεφτόμαστε; Τι μπορεί να βρίσκεται πίσω από την υπερανάλυση;": { note: "Για παράδειγμα, ένας άνθρωπος", highlight: "Σε αρκετές περιπτώσεις, η υπερανάλυση" },
+  "3. Πώς επηρεάζει η υπερανάλυση την καθημερινότητα και τις σχέσεις μας;": { highlight: "Ουσιαστικά, μπορεί να καταλήγουμε" },
 };
 // Ένα σημείο λίστας (βελάκι ή βήμα). Αν περιέχει την αρχή του tip, αυτό γίνεται ξεχωριστό πλαίσιο με κουμπί.
 function ivListItemHtml(p, cfg) {
@@ -1016,6 +1019,7 @@ function renderInterviewCards(items) {
       const list = paras.slice(cfg.list.from).map((p, i) => `<li>${steps ? `<span class="iv-step-num">${i + 1}</span>` : `<i class="ti ti-arrow-right iv-arrow" aria-hidden="true"></i>`}<div>${ivListItemHtml(p, cfg)}</div></li>`).join("");
       content = head + (cfg.list.label ? `<p class="iv-list-label">${escapeHtml(cfg.list.label)}</p>` : "") + `<ol class="${steps ? "iv-steps" : "iv-arrows"}">${list}</ol>` + tail;
     } else content = paras.map((p, i) => ivParagraphHtml(p, cfg, cfg.lead && i === 0)).join("") + tail;
+    if (it.quote) return `<div class="info-item iv-quote" id="iv-${idx}"><i class="ti ti-quote" aria-hidden="true"></i><p>${escapeHtml(it.body || "")}</p></div>`;
     if (!it.title) return `<div class="info-item iv-intro" id="iv-${idx}"><i class="ti ti-message-circle-question" aria-hidden="true"></i>${content}</div>`;
     if (/:\s*$/.test(it.title)) return `<div class="info-item iv-closing" id="iv-${idx}"><h3><i class="ti ti-sparkles" aria-hidden="true"></i>${escapeHtml(it.title.replace(/:\s*$/, ""))}</h3>${content}</div>`;
     const num = it.title.match(/^(\d+)\.\s*/);
