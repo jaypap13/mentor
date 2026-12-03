@@ -798,6 +798,7 @@ input:focus-visible, textarea:focus-visible, label.goal-attach-box:focus-within 
 .iv-closing h3 { display: flex; align-items: center; gap: 8px; }
 .iv-closing h3 .ti { color: var(--accent-strong, var(--text)); }
 .iv-closing p { font-style: italic; }
+.interview-theme-author { display: block; font-size: 12px; font-weight: 600; opacity: 0.75; margin-top: 2px; }
 .iv-quote { display: flex; gap: 12px; align-items: flex-start; background: var(--accent-soft, var(--surface)); }
 .iv-quote .ti { font-size: 24px; flex-shrink: 0; color: var(--accent-strong, var(--text)); }
 .info-item.iv-quote p { margin: 0; font-weight: 700; font-style: italic; font-size: 17px; line-height: 1.5; }

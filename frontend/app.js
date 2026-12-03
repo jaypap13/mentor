@@ -1035,7 +1035,9 @@ function renderInterviews() {
   const c=document.getElementById("burnout-info-list"); const tabs=document.getElementById("interview-themes");
   const themes=state.interviewThemes||[];
   if (!themes.some((t)=>t.id===state.selectedInterviewTheme)) state.selectedInterviewTheme = themes[0] ? themes[0].id : "burnout";
-  tabs.innerHTML=themes.map((t)=>`<button type="button" class="interview-theme ${t.id===state.selectedInterviewTheme?"active":""}" data-interview-theme="${escapeHtml(t.id)}">${escapeHtml(t.title)}</button>`).join("");
+  // Αν δύο θεματικές έχουν τον ίδιο τίτλο, το κουμπί δείχνει και το όνομα του/της ψυχολόγου για να ξεχωρίζουν.
+  const dupTitle=(t)=>themes.filter((o)=>o.title===t.title).length>1;
+  tabs.innerHTML=themes.map((t)=>`<button type="button" class="interview-theme ${t.id===state.selectedInterviewTheme?"active":""}" data-interview-theme="${escapeHtml(t.id)}">${escapeHtml(t.title)}${dupTitle(t)&&t.author?`<span class="interview-theme-author">${escapeHtml(t.author.name)}</span>`:""}</button>`).join("");
   tabs.querySelectorAll("[data-interview-theme]").forEach((b)=>b.addEventListener("click",()=>{ state.selectedInterviewTheme=b.dataset.interviewTheme; renderInterviews(); }));
   const theme=themes.find((t)=>t.id===state.selectedInterviewTheme);
   c.innerHTML = theme ? renderInterviewCards(theme.items) : `<p class="empty-state">Σφάλμα.</p>`;
