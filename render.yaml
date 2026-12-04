@@ -30,3 +30,8 @@ services:
       # λογαριασμών (backend/maintenance.js). Μην το βάλεις ποτέ στο frontend ή σε chat.
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      # Email για κάθε νέα αναφορά: κλειδί από resend.com και το email σου (μόνο στο Render).
+      - key: RESEND_API_KEY
+        sync: false
+      - key: REPORT_EMAIL_TO
+        sync: false
