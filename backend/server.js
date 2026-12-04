@@ -1073,6 +1073,21 @@ app.delete("/api/forum/posts/:id", async (req, res) => {
   res.json({ ok: true });
 });
 // Οι φωτογραφίες/βίντεο που έχει δημοσιεύσει κάποιος, για το προφίλ του.
+// Οι φωτογραφίες/βίντεο που έχω ανεβάσει στην κοινότητα (για «Οι δημοσιεύσεις μου» στο προφίλ).
+app.get("/api/my-posts", async (req, res) => {
+  const { data, error } = await req.sb.from("forum_posts").select("id, board, parent_id, message, media_type, media_path, created_at")
+    .eq("author_id", req.userId).not("media_path", "is", null).order("created_at", { ascending: false }).limit(200);
+  if (error) return sendDbError(res, error);
+  // Οι απαντήσεις δεν έχουν δικό τους board: το παίρνουν από την αρχική δημοσίευση.
+  const byId = new Map(data.map((p) => [p.id, p]));
+  const missing = [...new Set(data.filter((p) => p.parent_id && !byId.has(p.parent_id)).map((p) => p.parent_id))];
+  let parents = [];
+  if (missing.length) { const r = await req.sb.from("forum_posts").select("id, board, parent_id").in("id", missing); parents = r.data || []; }
+  const all = new Map([...data, ...parents].map((p) => [p.id, p]));
+  const boardOf = (p) => { let x = p, n = 0; while (x && x.parent_id && n++ < 20) x = all.get(x.parent_id); return x && x.board ? x.board : null; };
+  res.json(data.map((p) => ({ id: p.id, board: boardOf(p), isReply: Boolean(p.parent_id), message: p.message, createdAt: p.created_at,
+    media: p.media_path ? { type: p.media_type, url: publicStorageUrl("forum-media", p.media_path) } : null })));
+});
 app.get("/api/profiles/:id/media", async (req, res) => {
   if (!isUuid(req.params.id)) return res.json([]);
   const { data, error } = await req.sb.from("forum_posts").select("id, media_type, media_path, message, created_at")

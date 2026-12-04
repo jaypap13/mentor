@@ -1376,3 +1376,7 @@ body[data-loadbar="gold"] .app-loadbar { --lb: #c9a227; }
 .milestone-title-row p { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
 .milestone-duration { white-space: normal; overflow-wrap: anywhere; max-width: 100%; text-align: right; }
 .milestone-card { min-width: 0; overflow-wrap: anywhere; }
+
+/* ── Προφίλ: «Οι δημοσιεύσεις μου» ── */
+.pf-myposts { margin-top: 16px; }
+.pf-myposts .profile-form-label { margin: 10px 0 8px 4px; }
