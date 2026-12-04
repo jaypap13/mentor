@@ -514,7 +514,7 @@ app.post("/api/plan", async (req, res) => {
       ? attachments.filter((a) => a && typeof a.extractedText === "string" && a.extractedText).map((a) => ({ name: String(a.name || "αρχείο").slice(0, 120), extractedText: a.extractedText.slice(0, PLAN_MAX_ATTACHMENT_CHARS) }))
       : [];
     if (readableAttachments.length) {
-      userMessage += `\n\nΟ χρήστης επισύναψε επίσης τα παρακάτω αρχεία — λάβε υπόψη το περιεχόμενό τους όπου είναι σχετικό με τον στόχο:\n`;
+      userMessage += `\n\nΟ χρήστης επισύναψε τα παρακάτω αρχεία για αυτόν τον στόχο. Χρησιμοποίησέ τα ενεργά: τα milestones και τα βήματα να βασίζονται στο περιεχόμενό τους και να αναφέρουν συγκεκριμένα κεφάλαια, ενότητες, θέματα ή απαιτήσεις τους (π.χ. ύλη, οδηγίες, προθεσμίες), όχι γενικόλογα βήματα. Αν κάποιο αρχείο είναι άσχετο με τον στόχο, αγνόησέ το:\n`;
       readableAttachments.forEach((a) => {
         userMessage += `\n--- Αρχείο: ${a.name} ---\n${a.extractedText}\n`;
       });

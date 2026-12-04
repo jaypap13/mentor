@@ -278,8 +278,24 @@ async function extractTextFromPdf(file) {
     const content = await page.getTextContent();
     text += content.items.map((item) => item.str).join(" ") + "\n";
   }
+  // Σκαναρισμένο PDF (μόνο εικόνες): δεν έχει κείμενο, οπότε διαβάζουμε τις πρώτες σελίδες με OCR.
+  if (text.replace(/\s/g, "").length < 40 * maxPages && window.Tesseract) {
+    const worker = await getOcrWorker();
+    let ocr = "";
+    for (let i = 1; i <= Math.min(maxPages, PDF_OCR_MAX_PAGES); i++) {
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas"); canvas.width = viewport.width; canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      const { data } = await worker.recognize(canvas);
+      ocr += data.text + "\n";
+      if (ocr.length >= ATTACHMENT_TEXT_LIMIT) break;
+    }
+    if (ocr.replace(/\s/g, "").length > text.replace(/\s/g, "").length) text = ocr;
+  }
   return text;
 }
+const PDF_OCR_MAX_PAGES = 8;
 
 async function extractTextFromDocx(file) {
   const buffer = await readFileAsArrayBuffer(file);
@@ -315,6 +331,10 @@ async function extractTextFromImage(file) {
 // Έως 20.000 χαρακτήρες ανά αρχείο (για το έγγραφο με τα σημαντικά). Στο πλάνο ο server κρατά τους πρώτους 6.000.
 const ATTACHMENT_TEXT_LIMIT = 20000;
 async function extractAttachmentText(file) {
+  const t = await extractAttachmentTextRaw(file);
+  return t && t.trim() ? t : null;
+}
+async function extractAttachmentTextRaw(file) {
   try {
     if (isPlainTextFile(file)) return (await readFileAsText(file)).slice(0, ATTACHMENT_TEXT_LIMIT);
     if (isPdfFile(file)) return (await extractTextFromPdf(file)).slice(0, ATTACHMENT_TEXT_LIMIT);
@@ -332,7 +352,7 @@ function renderGoalAttachList() {
   list.innerHTML = state.selectedAttachments.map((f, i) => `
     <div class="goal-attach-item">
       <i class="ti ti-file"></i><span>${escapeHtml(f.name)}</span>
-      ${f.extracting ? '<i class="ti ti-loader-2 spin" title="Διαβάζεται…"></i>' : f.extractedText ? '<i class="ti ti-eye" title="Θα διαβαστεί από τον μέντορα"></i>' : ""}
+      ${f.extracting ? '<i class="ti ti-loader-2 spin" title="Διαβάζεται…"></i>' : f.extractedText ? '<i class="ti ti-eye" title="Θα διαβαστεί από τον μέντορα"></i>' : '<i class="ti ti-eye-off" title="Δεν βρέθηκε κείμενο σε αυτό το αρχείο"></i><small class="attach-unread">δεν διαβάζεται</small>'}
       <button type="button" data-remove-attach="${i}"><i class="ti ti-x"></i></button>
     </div>
   `).join("");
@@ -348,6 +368,8 @@ function renderGoalAttachList() {
 // input[type=file] — δεν χρειάζεται (και δεν πρέπει) να το ξανακάνουμε click
 // μέσω JS, αλλιώς σε κινητό (ειδικά Safari) το file picker συχνά "σπάει"
 // επειδή ενεργοποιείται δύο φορές για ένα μόνο tap.
+// Αρχεία που διαβάζονται ακόμα: η δημιουργία πλάνου τα περιμένει, αλλιώς θα στέλνονταν χωρίς κείμενο.
+const pendingAttachmentReads = new Set();
 document.getElementById("goal-attach-input").addEventListener("change", async (e) => {
   const files = Array.from(e.target.files || []);
   for (const file of files) {
@@ -355,9 +377,9 @@ document.getElementById("goal-attach-input").addEventListener("change", async (e
     const attachment = { name: file.name, type: file.type, dataUrl, extractedText: null, extracting: true };
     state.selectedAttachments.push(attachment);
     renderGoalAttachList();
-    attachment.extractedText = await extractAttachmentText(file);
-    attachment.extracting = false;
-    renderGoalAttachList();
+    const job = extractAttachmentText(file).then((t) => { attachment.extractedText = t; attachment.extracting = false; renderGoalAttachList(); });
+    pendingAttachmentReads.add(job); job.finally(() => pendingAttachmentReads.delete(job));
+    await job;
   }
   e.target.value = "";
 });
@@ -402,6 +424,12 @@ document.getElementById("generate-plan-btn").addEventListener("click", async () 
   const input = document.getElementById("goal-input"); const errorEl = document.getElementById("goal-error"); const loadingEl = document.getElementById("goal-loading");
   const goal = input.value.trim(); errorEl.hidden = true;
   if (!goal) { errorEl.textContent = "Γράψε πρώτα τον στόχο σου."; errorEl.hidden = false; return; }
+  if (pendingAttachmentReads.size) {
+    const btn = document.getElementById("generate-plan-btn"), txt = loadingEl.querySelector("span"), prev = txt.textContent;
+    btn.disabled = true; loadingEl.hidden = false; txt.textContent = "Διαβάζω πρώτα τα αρχεία σου…";
+    while (pendingAttachmentReads.size) await Promise.allSettled([...pendingAttachmentReads]);
+    txt.textContent = prev; loadingEl.hidden = true; btn.disabled = false;
+  }
   // Αν υπάρχουν αρχεία που διαβάζονται, ρωτάμε αν θέλει κι ένα έγγραφο με τα σημαντικά τους.
   const readable = state.selectedAttachments.filter((a) => a.extractedText).map((a) => ({ name: a.name, extractedText: a.extractedText }));
   const wantDigest = readable.length ? await askDigest() : false;
