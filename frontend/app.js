@@ -366,7 +366,7 @@ document.getElementById("goal-attach-input").addEventListener("change", async (e
 const GOAL_HOURS_STEPS = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
 const goalCtx = { type: null, hoursIdx: 0, deadline: null };
 // Ένταση βημάτων: μπάρα 1-5 από «Χαλαρό» ως «Με ένταση» (3 = Κανονικό).
-const INTENSITY_LABELS = { 1: "Πολύ χαλαρό", 2: "Χαλαρό", 3: "Κανονικό", 4: "Έντονο", 5: "Με ένταση" };
+const INTENSITY_LABELS = { 1: "Πολύ χαλαρό", 2: "Χαλαρό", 3: "Κανονικό", 4: "Έντονο", 5: "Πολύ έντονο" };
 function paintIntensity(input, labelEl) { const v = Number(input.value); labelEl.textContent = INTENSITY_LABELS[v]; input.style.setProperty("--pct", `${(v - 1) * 25}%`); }
 function intensityKey(goalId) { return `goal-intensity-${goalId}`; }
 function savedIntensity(goalId) { try { return Number(localStorage.getItem(intensityKey(goalId))) || 3; } catch (e) { return 3; } }
