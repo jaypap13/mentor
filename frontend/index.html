@@ -455,10 +455,7 @@
       <div class="page-wrap">
         <div style="display:flex; align-items:center; justify-content:space-between;">
           <button class="back-link" data-nav="dashboard" style="margin-bottom:0;"><i class="ti ti-arrow-left"></i> Πίσω</button>
-          <span style="display:flex; gap:8px; align-items:center;">
-            <button type="button" id="goal-intensity-btn" class="icon-btn intensity-fire-btn" aria-expanded="false" title="Ένταση βημάτων" hidden>🔥<span class="delete-btn-label">Ένταση</span></button>
-            <button id="delete-goal-btn" class="icon-btn"><i class="ti ti-trash"></i><span class="delete-btn-label">Διαγραφή</span></button>
-          </span>
+          <button id="delete-goal-btn" class="icon-btn"><i class="ti ti-trash"></i><span class="delete-btn-label">Διαγραφή</span></button>
         </div>
         <div id="goal-intensity-panel" class="intensity-box intensity-panel" hidden>
           <p class="goal-ctx-label" style="margin-top:0;">Άλλαξε την ένταση των βημάτων που απομένουν</p>
@@ -470,6 +467,8 @@
         </div>
         <div id="goal-detail-content"></div>
       </div>
+      <!-- Στρογγυλό κουμπί 🔥 κάτω δεξιά: ανοίγει την μπάρα έντασης. -->
+      <button type="button" id="goal-intensity-btn" class="intensity-fab" aria-expanded="false" aria-label="Ένταση βημάτων" title="Ένταση βημάτων" hidden>🔥</button>
     </section>
 
     <section id="screen-breathing-select" class="screen" hidden>
