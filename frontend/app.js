@@ -365,6 +365,14 @@ document.getElementById("goal-attach-input").addEventListener("change", async (e
 // ── Προαιρετικό πλαίσιο στόχου: είδος, ώρες την εβδομάδα, προθεσμία ──
 const GOAL_HOURS_STEPS = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
 const goalCtx = { type: null, hoursIdx: 0, deadline: null };
+// Ένταση βημάτων: μπάρα 1-5 από «Χαλαρό» ως «Με ένταση» (3 = Κανονικό).
+const INTENSITY_LABELS = { 1: "Πολύ χαλαρό", 2: "Χαλαρό", 3: "Κανονικό", 4: "Έντονο", 5: "Πολύ έντονο" };
+function paintIntensity(input, labelEl) { const v = Number(input.value); labelEl.textContent = INTENSITY_LABELS[v]; input.style.setProperty("--pct", `${(v - 1) * 25}%`); }
+function intensityKey(goalId) { return `goal-intensity-${goalId}`; }
+function savedIntensity(goalId) { try { return Number(localStorage.getItem(intensityKey(goalId))) || 3; } catch (e) { return 3; } }
+function saveIntensity(goalId, v) { try { localStorage.setItem(intensityKey(goalId), String(v)); } catch (e) {} }
+const goalIntensityInput = document.getElementById("goal-intensity");
+goalIntensityInput.addEventListener("input", () => paintIntensity(goalIntensityInput, document.getElementById("goal-intensity-val")));
 function renderGoalContext() {
   document.querySelectorAll(".goal-type").forEach((b) => { const on = b.dataset.goalType === goalCtx.type; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
   document.querySelectorAll(".goal-deadline").forEach((b) => { const on = b.dataset.deadline === goalCtx.deadline; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
@@ -380,9 +388,10 @@ function goalContext() {
   if (goalCtx.type) ctx.type = goalCtx.type;
   if (h) ctx.weeklyHours = h;
   if (goalCtx.deadline) ctx.deadline = goalCtx.deadline;
+  ctx.intensity = Number(goalIntensityInput.value) || 3;
   return Object.keys(ctx).length ? ctx : undefined;
 }
-function resetGoalContext() { goalCtx.type = null; goalCtx.hoursIdx = 0; goalCtx.deadline = null; renderGoalContext(); }
+function resetGoalContext() { goalCtx.type = null; goalCtx.hoursIdx = 0; goalCtx.deadline = null; goalIntensityInput.value = 3; paintIntensity(goalIntensityInput, document.getElementById("goal-intensity-val")); renderGoalContext(); }
 document.querySelectorAll(".goal-type").forEach((b) => b.addEventListener("click", () => { goalCtx.type = goalCtx.type === b.dataset.goalType ? null : b.dataset.goalType; renderGoalContext(); }));
 document.querySelectorAll(".goal-deadline").forEach((b) => b.addEventListener("click", () => { goalCtx.deadline = goalCtx.deadline === b.dataset.deadline ? null : b.dataset.deadline; renderGoalContext(); }));
 document.getElementById("goal-hours-minus").addEventListener("click", () => { goalCtx.hoursIdx = Math.max(0, goalCtx.hoursIdx - 1); renderGoalContext(); });
@@ -407,6 +416,7 @@ document.getElementById("generate-plan-btn").addEventListener("click", async () 
     }
     input.value = "";
     state.selectedAttachments = []; renderGoalAttachList();
+    saveIntensity(data.id, Number(goalIntensityInput.value) || 3);
     if (wantDigest) state.digestPending[data.id] = true;
     await openGoal(data.id);
     if (wantDigest) createDigest(data.id, readable);
@@ -502,7 +512,31 @@ document.getElementById("digest-close").addEventListener("click", () => { docume
 document.getElementById("digest-download").addEventListener("click", downloadDigest);
 document.getElementById("digest-overlay").addEventListener("click", (e) => { if (e.target.id === "digest-overlay") e.currentTarget.hidden = true; });
 
-async function openGoal(goalId) { state.currentGoalId = goalId; await fetchGoals(); renderGoalDetail(); showScreen("goal-detail"); }
+async function openGoal(goalId) { state.currentGoalId = goalId; closeIntensityPanel(); await fetchGoals(); renderGoalDetail(); showScreen("goal-detail"); }
+// Κουμπί 🔥: αλλάζει την ένταση των βημάτων που απομένουν (το AI τα ξαναγράφει).
+const detailIntensityInput = document.getElementById("goal-detail-intensity");
+const detailIntensityVal = document.getElementById("goal-detail-intensity-val");
+detailIntensityInput.addEventListener("input", () => paintIntensity(detailIntensityInput, detailIntensityVal));
+function closeIntensityPanel() { document.getElementById("goal-intensity-panel").hidden = true; document.getElementById("goal-intensity-btn").setAttribute("aria-expanded", "false"); document.getElementById("goal-intensity-msg").hidden = true; }
+document.getElementById("goal-intensity-btn").addEventListener("click", () => {
+  const panel = document.getElementById("goal-intensity-panel");
+  if (!panel.hidden) return closeIntensityPanel();
+  detailIntensityInput.value = savedIntensity(state.currentGoalId); paintIntensity(detailIntensityInput, detailIntensityVal);
+  panel.hidden = false; document.getElementById("goal-intensity-btn").setAttribute("aria-expanded", "true");
+});
+document.getElementById("goal-intensity-apply").addEventListener("click", async () => {
+  const goalId = state.currentGoalId, level = Number(detailIntensityInput.value) || 3;
+  const btn = document.getElementById("goal-intensity-apply"), msg = document.getElementById("goal-intensity-msg");
+  btn.disabled = true; msg.hidden = false; msg.className = "muted"; msg.textContent = "Ο μέντορας προσαρμόζει τα βήματα…";
+  try {
+    const res = await apiFetch(`${API_BASE}/goals/${goalId}/intensity`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ level }) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) { msg.className = "error-text"; msg.textContent = (data && data.error) || `Σφάλμα (${res.status}). Δοκίμασε ξανά.`; return; }
+    saveIntensity(goalId, level);
+    await fetchGoals(); renderGoalDetail(); closeIntensityPanel();
+  } catch (e) { msg.className = "error-text"; msg.textContent = "Δεν ήταν δυνατή η σύνδεση με τον server."; }
+  finally { btn.disabled = false; }
+});
 // Δείχνουμε το λινκ μόνο αν είναι πραγματική αναζήτηση YouTube (όχι π.χ. "javascript:").
 const isYoutubeSearchUrl = (u) => typeof u === "string" && u.startsWith("https://www.youtube.com/results?");
 function difficultyDotsHtml(d) { const n = { easy:1, medium:2, hard:3 }[d] || 1; let h = '<span class="difficulty-dots">'; for (let i=0;i<3;i++) h += `<span class="${i<n?"filled":""}"></span>`; return h+"</span>"; }
@@ -510,8 +544,9 @@ function difficultyDotsHtml(d) { const n = { easy:1, medium:2, hard:3 }[d] || 1;
 function renderGoalDetail() {
   const goal = state.goals.find((g) => g.id === state.currentGoalId);
   const container = document.getElementById("goal-detail-content");
-  if (!goal) { container.innerHTML = `<p class="empty-state">Δεν βρέθηκε.</p>`; return; }
+  if (!goal) { document.getElementById("goal-intensity-btn").hidden = true; container.innerHTML = `<p class="empty-state">Δεν βρέθηκε.</p>`; return; }
   const { done, total, pct } = computeGoalProgress(goal);
+  document.getElementById("goal-intensity-btn").hidden = goal.status === "completed" || done >= total;
   if (goal.hasDigest && !state.digests[goal.id]) loadDigest(goal.id);
   const digest = state.digests[goal.id];
   const notesFor = {}; if (digest) digest.steps.forEach((s) => { notesFor[s.subgoalId] = true; });

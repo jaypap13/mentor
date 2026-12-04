@@ -1355,3 +1355,16 @@ body[data-loadbar="gold"] .app-loadbar { --lb: #c9a227; }
 .dm-dot { width: 10px; height: 10px; border-radius: 50%; background: #d9a05b; display: block; }
 #screen-messages .conversation-info { min-width: 0; flex: 1; }
 #screen-messages .conversation-preview { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Ένταση βημάτων: μπάρα Χαλαρό ↔ Με ένταση ── */
+.intensity-box { background: var(--surface, #fff); border-radius: 18px; padding: 14px 16px; margin-bottom: 14px; }
+.intensity-range { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border-radius: 999px; margin: 8px 0 10px; outline: none; cursor: pointer;
+  background: linear-gradient(90deg, #7fb7a5, #e2c35e 50%, #e8935c) ; background-size: 100% 100%; }
+.intensity-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 3px solid #c96f3a; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+.intensity-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid #c96f3a; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+.intensity-ends { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+.intensity-val { font-size: 14px; color: var(--text); background: #fbe4d2; padding: 4px 12px; border-radius: 999px; white-space: nowrap; }
+.intensity-panel { position: fixed; left: 12px; right: 12px; bottom: 170px; z-index: 60; max-width: 520px; margin: 0 auto; box-shadow: 0 0 0 2px #e8935c, 0 10px 30px rgba(0,0,0,.18); }
+.intensity-fab { -webkit-appearance: none; appearance: none; position: fixed; right: 18px; bottom: 96px; z-index: 61; width: 58px; height: 58px; border-radius: 50%; border: 0; background: #e8935c; color: inherit; font-size: 26px; line-height: 1; box-shadow: 0 6px 18px rgba(0,0,0,.2); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.intensity-fab[aria-expanded="true"] { background: #c96f3a; }
+#screen-goal-detail .page-wrap { padding-bottom: 180px; }
