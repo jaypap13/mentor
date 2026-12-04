@@ -364,10 +364,11 @@ document.getElementById("goal-attach-input").addEventListener("change", async (e
 
 // ── Προαιρετικό πλαίσιο στόχου: είδος, ώρες την εβδομάδα, προθεσμία ──
 const GOAL_HOURS_STEPS = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
-const goalCtx = { type: null, hoursIdx: 0, deadline: null };
+const goalCtx = { type: null, hoursIdx: 0, deadline: null, intensity: null };
 function renderGoalContext() {
   document.querySelectorAll(".goal-type").forEach((b) => { const on = b.dataset.goalType === goalCtx.type; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
-  document.querySelectorAll(".goal-deadline").forEach((b) => { const on = b.dataset.deadline === goalCtx.deadline; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+  document.querySelectorAll(".goal-intensity").forEach((b) => { const on = b.dataset.intensity === goalCtx.intensity; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+  document.querySelectorAll(".goal-deadline[data-deadline]").forEach((b) => { const on = b.dataset.deadline === goalCtx.deadline; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
   const h = GOAL_HOURS_STEPS[goalCtx.hoursIdx];
   document.getElementById("goal-hours-num").textContent = h ? String(h) : "—";
   const perDay = Math.max(5, Math.round((h * 60) / 7 / 5) * 5);
@@ -380,11 +381,13 @@ function goalContext() {
   if (goalCtx.type) ctx.type = goalCtx.type;
   if (h) ctx.weeklyHours = h;
   if (goalCtx.deadline) ctx.deadline = goalCtx.deadline;
+  if (goalCtx.intensity) ctx.intensity = goalCtx.intensity;
   return Object.keys(ctx).length ? ctx : undefined;
 }
-function resetGoalContext() { goalCtx.type = null; goalCtx.hoursIdx = 0; goalCtx.deadline = null; renderGoalContext(); }
+function resetGoalContext() { goalCtx.type = null; goalCtx.hoursIdx = 0; goalCtx.deadline = null; goalCtx.intensity = null; renderGoalContext(); }
 document.querySelectorAll(".goal-type").forEach((b) => b.addEventListener("click", () => { goalCtx.type = goalCtx.type === b.dataset.goalType ? null : b.dataset.goalType; renderGoalContext(); }));
-document.querySelectorAll(".goal-deadline").forEach((b) => b.addEventListener("click", () => { goalCtx.deadline = goalCtx.deadline === b.dataset.deadline ? null : b.dataset.deadline; renderGoalContext(); }));
+document.querySelectorAll(".goal-intensity").forEach((b) => b.addEventListener("click", () => { goalCtx.intensity = goalCtx.intensity === b.dataset.intensity ? null : b.dataset.intensity; renderGoalContext(); }));
+document.querySelectorAll(".goal-deadline[data-deadline]").forEach((b) => b.addEventListener("click", () => { goalCtx.deadline = goalCtx.deadline === b.dataset.deadline ? null : b.dataset.deadline; renderGoalContext(); }));
 document.getElementById("goal-hours-minus").addEventListener("click", () => { goalCtx.hoursIdx = Math.max(0, goalCtx.hoursIdx - 1); renderGoalContext(); });
 document.getElementById("goal-hours-plus").addEventListener("click", () => { goalCtx.hoursIdx = Math.min(GOAL_HOURS_STEPS.length - 1, goalCtx.hoursIdx + 1); renderGoalContext(); });
 renderGoalContext();

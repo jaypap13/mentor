@@ -475,6 +475,12 @@ const PLAN_GOAL_TYPES = {
   health: { label: "Υγεία & σώμα", hint: "Είναι στόχος υγείας/σώματος: αύξανε σταδιακά την προσπάθεια, βάλε μέρες ξεκούρασης και απόφυγε ιατρικές οδηγίες· για ό,τι ιατρικό, πρότεινε επαγγελματία υγείας." },
 };
 const PLAN_DEADLINES = { "2w": "περίπου 2 εβδομάδες", "1m": "περίπου 1 μήνας", "3m": "περίπου 3 μήνες", none: null };
+// Ένταση βημάτων που διαλέγει ο χρήστης στη δημιουργία στόχου.
+const PLAN_INTENSITY = {
+  light: "Ένταση: Χαλαρή. Μικρά, ήπια βήματα (περίπου 15-30 λεπτά το καθένα), περισσότερα easy, λίγα hard, άνετος ρυθμός με αρκετή ξεκούραση.",
+  normal: "Ένταση: Κανονική. Ισορροπημένα βήματα με ομαλή αύξηση δυσκολίας easy→medium→hard.",
+  intense: "Ένταση: Υψηλή. Πιο απαιτητικά και ουσιαστικά βήματα, γρηγορότερη άνοδος σε medium/hard και πιο πυκνός ρυθμός, αλλά πάντα ρεαλιστικά και με χρόνο ανάπαυσης ώστε να μην οδηγεί σε burnout.",
+};
 function planContextText(ctx) {
   if (!ctx || typeof ctx !== "object") return "";
   const lines = [];
@@ -483,6 +489,7 @@ function planContextText(ctx) {
   const h = Number(ctx.weeklyHours);
   if (Number.isFinite(h) && h >= 1 && h <= 40) lines.push(`Διαθέσιμος χρόνος: περίπου ${Math.round(h)} ώρες την εβδομάδα. Οι διάρκειες των βημάτων και η συνολική εκτίμηση να χωράνε ρεαλιστικά σε αυτό, μαζί με χρόνο ξεκούρασης.`);
   if (Object.prototype.hasOwnProperty.call(PLAN_DEADLINES, ctx.deadline)) lines.push(PLAN_DEADLINES[ctx.deadline] ? `Προθεσμία: ${PLAN_DEADLINES[ctx.deadline]} από σήμερα. Αν δεν χωράει ρεαλιστικά, προτίμησε λιγότερα αλλά εφικτά βήματα και πες το στη συνολική εκτίμηση.` : "Δεν υπάρχει προθεσμία· πήγαινε με ήπιο, σταθερό ρυθμό.");
+  if (PLAN_INTENSITY[ctx.intensity]) lines.push(PLAN_INTENSITY[ctx.intensity]);
   return lines.length ? `\n\nΠλαίσιο από τον χρήστη (λάβε το υπόψη στο πλάνο):\n- ${lines.join("\n- ")}` : "";
 }
 app.post("/api/plan", async (req, res) => {
