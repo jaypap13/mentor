@@ -77,7 +77,7 @@ function showScreen(name) {
   if (name === "forum-select") renderForumSelect();
   if (name === "forum") loadForumPosts();
   if (name === "stats") loadStats();
-  if (name === "profile-edit") { renderProfileEdit(); renderDataSection(); renderNotifSection(); }
+  if (name === "profile-edit") { renderProfileEdit(); renderDataSection(); renderNotifSection(); loadMyPosts(); }
   if (name === "favorites") loadFavorites();
   if (name === "messages") loadConversations();
   if (name === "onboarding") document.getElementById("contextual-prompt").hidden = true;
@@ -1584,6 +1584,30 @@ async function renderProfileMedia(p) {
     grid.innerHTML=items.map((m)=>`<div class="profile-media-item">${forumMediaHtml(m.type,m.url,"")}${m.message?`<p>${escapeHtml(m.message)}</p>`:""}</div>`).join("");
     wireVideoFallbacks(grid); wrap.hidden=false;
   } catch(e) {}
+}
+// «Οι δημοσιεύσεις μου» στο δικό μου προφίλ: φωτογραφίες/βίντεο και κείμενα που έχω ανεβάσει.
+const MYPOSTS_SHOWN = 5;
+async function loadMyPosts() {
+  const box = document.getElementById("pf-myposts"); box.hidden = true;
+  if (!state.currentProfile) return;
+  try {
+    const res = await apiFetch(`${API_BASE}/my-posts`, { silent: true }); if (!res.ok) return;
+    const posts = await res.json(); if (!Array.isArray(posts) || !posts.length || state.screen !== "profile-edit") return;
+    const media = posts.filter((p) => p.media), texts = posts.filter((p) => !p.media && p.message);
+    const mGrid = document.getElementById("pf-mymedia");
+    mGrid.innerHTML = media.map((m) => `<div class="profile-media-item">${forumMediaHtml(m.media.type, m.media.url, "")}${m.message ? `<p>${escapeHtml(m.message)}</p>` : ""}</div>`).join("");
+    wireVideoFallbacks(mGrid); document.getElementById("pf-mymedia-wrap").hidden = !media.length;
+    const tList = document.getElementById("pf-mytexts"), more = document.getElementById("pf-mytexts-more");
+    const draw = (all) => {
+      const list = all ? texts : texts.slice(0, MYPOSTS_SHOWN);
+      tList.innerHTML = list.map((p) => `<button type="button" class="pf-mytext" data-mypost-board="${p.board === "b" ? "b" : "a"}"><span class="pf-mytext-meta">${p.isReply ? "Απάντηση" : "Ανάρτηση"} · ${p.board === "b" ? "Get involved" : "Learn"} · ${escapeHtml(new Date(p.createdAt).toLocaleDateString("el-GR"))}</span><span class="pf-mytext-msg">${escapeHtml(p.message)}</span></button>`).join("");
+      tList.querySelectorAll("[data-mypost-board]").forEach((b) => b.addEventListener("click", () => document.querySelector(`#screen-forum-select [data-forum-board="${b.dataset.mypostBoard}"]`).click()));
+      more.hidden = all || texts.length <= MYPOSTS_SHOWN;
+    };
+    more.onclick = () => draw(true);
+    draw(false); document.getElementById("pf-mytexts-wrap").hidden = !texts.length;
+    box.hidden = false;
+  } catch (e) { /* η ενότητα απλώς δεν εμφανίζεται */ }
 }
 document.getElementById("profile-view-back").addEventListener("click", () => showScreen(state.profileViewReturnScreen));
 document.getElementById("profile-view-message-btn").addEventListener("click", () => { if(state.viewingProfile) openChat(state.viewingProfile); });
