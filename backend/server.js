@@ -475,12 +475,15 @@ const PLAN_GOAL_TYPES = {
   health: { label: "Υγεία & σώμα", hint: "Είναι στόχος υγείας/σώματος: αύξανε σταδιακά την προσπάθεια, βάλε μέρες ξεκούρασης και απόφυγε ιατρικές οδηγίες· για ό,τι ιατρικό, πρότεινε επαγγελματία υγείας." },
 };
 const PLAN_DEADLINES = { "2w": "περίπου 2 εβδομάδες", "1m": "περίπου 1 μήνας", "3m": "περίπου 3 μήνες", none: null };
-// Ένταση βημάτων που διαλέγει ο χρήστης στη δημιουργία στόχου.
+// Ένταση βημάτων (μπάρα 1-5: Χαλαρό → Με ένταση), στη δημιουργία στόχου και αργότερα από το κουμπί 🔥.
 const PLAN_INTENSITY = {
-  light: "Ένταση: Χαλαρή. Μικρά, ήπια βήματα (περίπου 15-30 λεπτά το καθένα), περισσότερα easy, λίγα hard, άνετος ρυθμός με αρκετή ξεκούραση.",
-  normal: "Ένταση: Κανονική. Ισορροπημένα βήματα με ομαλή αύξηση δυσκολίας easy→medium→hard.",
-  intense: "Ένταση: Υψηλή. Πιο απαιτητικά και ουσιαστικά βήματα, γρηγορότερη άνοδος σε medium/hard και πιο πυκνός ρυθμός, αλλά πάντα ρεαλιστικά και με χρόνο ανάπαυσης ώστε να μην οδηγεί σε burnout.",
+  1: "Ένταση: Πολύ χαλαρή. Πολύ μικρά, ήπια βήματα (περίπου 10-20 λεπτά το καθένα), σχεδόν όλα easy, αργός και άνετος ρυθμός με πολλή ξεκούραση.",
+  2: "Ένταση: Χαλαρή. Μικρά βήματα (περίπου 20-30 λεπτά), κυρίως easy και λίγα medium, άνετος ρυθμός με αρκετή ξεκούραση.",
+  3: "Ένταση: Κανονική. Ισορροπημένα βήματα με ομαλή αύξηση δυσκολίας easy→medium→hard.",
+  4: "Ένταση: Αυξημένη. Πιο ουσιαστικά βήματα, γρηγορότερη άνοδος σε medium/hard και πιο πυκνός ρυθμός, με χρόνο ανάπαυσης.",
+  5: "Ένταση: Υψηλή. Απαιτητικά, μεγαλύτερα βήματα, κυρίως medium/hard και γρήγορος ρυθμός, αλλά πάντα ρεαλιστικά και με χρόνο ανάπαυσης ώστε να μην οδηγεί σε burnout.",
 };
+const intensityLevel = (v) => { const n = Math.round(Number(v)); return n >= 1 && n <= 5 ? n : null; };
 function planContextText(ctx) {
   if (!ctx || typeof ctx !== "object") return "";
   const lines = [];
@@ -489,7 +492,7 @@ function planContextText(ctx) {
   const h = Number(ctx.weeklyHours);
   if (Number.isFinite(h) && h >= 1 && h <= 40) lines.push(`Διαθέσιμος χρόνος: περίπου ${Math.round(h)} ώρες την εβδομάδα. Οι διάρκειες των βημάτων και η συνολική εκτίμηση να χωράνε ρεαλιστικά σε αυτό, μαζί με χρόνο ξεκούρασης.`);
   if (Object.prototype.hasOwnProperty.call(PLAN_DEADLINES, ctx.deadline)) lines.push(PLAN_DEADLINES[ctx.deadline] ? `Προθεσμία: ${PLAN_DEADLINES[ctx.deadline]} από σήμερα. Αν δεν χωράει ρεαλιστικά, προτίμησε λιγότερα αλλά εφικτά βήματα και πες το στη συνολική εκτίμηση.` : "Δεν υπάρχει προθεσμία· πήγαινε με ήπιο, σταθερό ρυθμό.");
-  if (PLAN_INTENSITY[ctx.intensity]) lines.push(PLAN_INTENSITY[ctx.intensity]);
+  const lvl = intensityLevel(ctx.intensity); if (lvl) lines.push(PLAN_INTENSITY[lvl]);
   return lines.length ? `\n\nΠλαίσιο από τον χρήστη (λάβε το υπόψη στο πλάνο):\n- ${lines.join("\n- ")}` : "";
 }
 app.post("/api/plan", async (req, res) => {
@@ -589,6 +592,58 @@ function cleanDigest(raw, stepRefs, fileNames) {
     glossary: (Array.isArray(raw.glossary) ? raw.glossary : []).map((g) => ({ term: digestStr(g && g.term, 80), meaning: digestStr(g && g.meaning, 250) })).filter((g) => g.term && g.meaning).slice(0, 8),
   };
 }
+// ── Αλλαγή έντασης σε υπάρχοντα στόχο: ξαναγράφονται μόνο τα βήματα που δεν έχουν ολοκληρωθεί ──
+const INTENSITY_SYSTEM_PROMPT = `Είσαι υποστηρικτικός μέντορας goal-setting που βοηθά ανθρώπους να πετυχαίνουν στόχους ΧΩΡΙΣ να καίγονται.
+Ο χρήστης θέλει να αλλάξει την ένταση των βημάτων ενός υπάρχοντος πλάνου. Σου δίνονται τα milestones με τα βήματα που έχει ήδη ολοκληρώσει (μένουν ως έχουν) και αυτά που απομένουν.
+Ξαναγράψε ΜΟΝΟ τα βήματα που απομένουν, ώστε να ταιριάζουν στη νέα ένταση, συνεχίζοντας λογικά από όσα έχουν ήδη γίνει και χωρίς να τα επαναλαμβάνεις. Κράτα τον ίδιο σκοπό σε κάθε milestone.
+Απάντησε ΑΠΟΚΛΕΙΣΤΙΚΑ με έγκυρο JSON, χωρίς markdown fences:
+{"milestones":[{"id":"...", "subgoals":[{"title":"...", "difficulty":"easy", "youtube_query":"..."}]}]}
+Κανόνες: ίδια id milestones με αυτά που σου δόθηκαν, 1-5 βήματα ανά milestone, easy→hard μέσα σε κάθε milestone, difficulty μόνο easy/medium/hard.
+youtube_query: 2-5 λέξεις αναζήτησης στο YouTube για το βήμα, χωρίς αριθμούς ή προσωπικές λεπτομέρειες.`;
+app.post("/api/goals/:id/intensity", async (req, res) => {
+  try {
+    if (!isUuid(req.params.id)) return res.status(404).json({ error: "Δεν βρέθηκε." });
+    const level = intensityLevel(req.body && req.body.level);
+    if (!level) return res.status(400).json({ error: "Μη έγκυρη ένταση." });
+    if (!(await hasAiConsent(req))) return res.status(403).json(AI_CONSENT_ERROR);
+    const { data: goal, error } = await req.sb.from("goals").select(GOAL_SELECT).eq("id", req.params.id).maybeSingle();
+    if (error) throw error;
+    if (!goal) return res.status(404).json({ error: "Δεν βρέθηκε." });
+    const open = (goal.milestones || []).sort((a, b) => a.position - b.position)
+      .map((m) => ({ m, subs: (m.subgoals || []).sort((a, b) => a.position - b.position) }))
+      .filter(({ subs }) => subs.some((s) => !s.completed));
+    if (!open.length) return res.status(400).json({ error: "Δεν έχουν μείνει βήματα για να αλλάξει η ένταση." });
+    if (!checkPlanLimit(req.userId)) return res.status(429).json({ error: "Πολλά αιτήματα σε λίγη ώρα. Δοκίμασε ξανά αργότερα." });
+
+    let msg = `Στόχος: ${goal.title}\nΝέα ${PLAN_INTENSITY[level]}\n`;
+    open.forEach(({ m, subs }) => {
+      msg += `\nMilestone id "${m.id}": ${m.title}\n`;
+      const done = subs.filter((s) => s.completed), left = subs.filter((s) => !s.completed);
+      if (done.length) msg += `Ολοκληρωμένα: ${done.map((s) => `«${s.title}»`).join(", ")}\n`;
+      msg += `Απομένουν: ${left.map((s) => `«${s.title}» (${s.difficulty})`).join(", ")}\n`;
+    });
+    const parsed = extractJson(await callClaude(INTENSITY_SYSTEM_PROMPT, msg, 3000));
+    const byId = new Map((parsed.milestones || []).map((x) => [String(x.id), Array.isArray(x.subgoals) ? x.subgoals.filter((s) => s && typeof s.title === "string" && s.title.trim()).slice(0, 5) : []]));
+
+    for (const { m, subs } of open) {
+      const fresh = byId.get(String(m.id)); if (!fresh || !fresh.length) continue;
+      const left = subs.filter((s) => !s.completed);
+      const start = subs.filter((s) => s.completed).reduce((mx, s) => Math.max(mx, s.position + 1), 0);
+      const { error: dError } = await req.sb.from("subgoals").delete().in("id", left.map((s) => s.id));
+      if (dError) throw dError;
+      const { error: iError } = await req.sb.from("subgoals").insert(fresh.map((s, i) => ({
+        milestone_id: m.id, goal_id: goal.id, title: s.title.trim().slice(0, 300), position: start + i,
+        difficulty: ["easy", "medium", "hard"].includes(s.difficulty) ? s.difficulty : "easy",
+        youtube_search_url: typeof s.youtube_query === "string" && s.youtube_query.trim() ? youtubeSearchUrlFor(s.youtube_query.trim().slice(0, 80)) : buildYoutubeSearchUrl(s.title, goal.title),
+      })));
+      if (iError) throw iError;
+    }
+    res.json(await loadGoal(req, goal.id));
+  } catch (err) {
+    console.error("Αλλαγή έντασης απέτυχε:", err);
+    res.status(500).json({ error: "Κάτι πήγε στραβά με την αλλαγή της έντασης. Δοκίμασε ξανά." });
+  }
+});
 app.post("/api/goals/:id/digest", async (req, res) => {
   try {
     if (!isUuid(req.params.id)) return res.status(404).json({ error: "Δεν βρέθηκε." });
