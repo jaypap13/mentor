@@ -1058,7 +1058,36 @@ app.post("/api/forum/posts/:id/report", async (req, res) => {
   if (error && (error.code === "42P01" || error.code === "PGRST205")) { console.error("Λείπει ο πίνακας reports: τρέξε το supabase/legal-matching.sql."); return res.status(503).json({ error: "Η αναφορά δεν είναι ακόμα διαθέσιμη." }); }
   if (error) return sendDbError(res, error);
   res.status(201).json({ ok: true });
+  notifyReportByEmail(req, req.params.id, reason).catch((e) => console.warn("Email αναφοράς δεν στάλθηκε:", e.message || e));
 });
+// Email στον διαχειριστή για κάθε νέα αναφορά, μέσω Resend (resend.com).
+// Χρειάζεται στο Render: RESEND_API_KEY και REPORT_EMAIL_TO. Χωρίς αυτά απλώς δεν στέλνεται email.
+// Προαιρετικό: REPORT_EMAIL_FROM (μόνο με δικό σου επιβεβαιωμένο domain στο Resend).
+const escHtml = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function notifyReportByEmail(req, postId, reason) {
+  const key = process.env.RESEND_API_KEY, to = process.env.REPORT_EMAIL_TO;
+  if (!key || !to) return;
+  const { data: post } = await req.sb.from("forum_posts").select(FORUM_SELECT).eq("id", postId).maybeSingle();
+  const p = post ? toForumPost(post) : null;
+  let board = p && p.board;
+  if (post && post.parent_id) { const { data: root } = await req.sb.from("forum_posts").select("board").eq("id", post.parent_id).maybeSingle(); board = root && root.board; }
+  const reporter = await getMyProfile(req).catch(() => null);
+  const boardName = board === "b" ? "Get involved" : board === "a" ? "Learn" : "—";
+  const html = `<h2>Νέα αναφορά στην κοινότητα</h2>
+<p><strong>Λόγος:</strong> ${escHtml(reason || "(δεν γράφτηκε λόγος)")}</p>
+<p><strong>Ανέφερε:</strong> ${escHtml(reporter ? reporter.username : "άγνωστος")}</p>
+<hr>
+<p><strong>Δημοσίευση από:</strong> ${escHtml(p ? p.author : "—")} · <strong>Κοινότητα:</strong> ${escHtml(boardName)}${post && post.parent_id ? " (απάντηση)" : ""}</p>
+<p style="white-space:pre-wrap;background:#f6f1ea;padding:12px;border-radius:8px">${escHtml(p ? p.message : "(η δημοσίευση δεν βρέθηκε)")}</p>
+${p && p.media ? `<p><strong>Συνημμένο:</strong> <a href="${escHtml(p.media.url)}">${escHtml(p.media.type === "video" ? "βίντεο" : "φωτογραφία")}</a></p>` : ""}
+<p style="color:#888;font-size:12px">ID δημοσίευσης: ${escHtml(postId)}<br>Supabase → Table Editor → reports / forum_posts</p>`;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: process.env.REPORT_EMAIL_FROM || "Mentor <onboarding@resend.dev>", to: to.split(",").map((x) => x.trim()).filter(Boolean), subject: `Mentor: νέα αναφορά (${boardName})`, html }),
+  });
+  if (!r.ok) throw new Error(`Resend ${r.status}: ${(await r.text()).slice(0, 200)}`);
+}
 // Ο καθένας διαγράφει μόνο τις δικές του δημοσιεύσεις. Μαζί φεύγουν και οι απαντήσεις
 // κάτω από αυτήν (η βάση το κάνει αυτόματα), όπως και το αρχείο της, αν έχει.
 app.delete("/api/forum/posts/:id", async (req, res) => {
