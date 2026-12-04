@@ -47,7 +47,7 @@ const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_pub
 const SUPABASE_OPTIONS = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const authClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_OPTIONS);
 
-async function callClaude(systemPrompt, userMessage, maxTokens = 1500) {
+async function callClaude(systemPrompt, userMessage, maxTokens = 1500, opts = {}) {
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "anthropic-beta": "server-side-fallback-2026-07-01" },
@@ -58,6 +58,8 @@ async function callClaude(systemPrompt, userMessage, maxTokens = 1500) {
   if (!response.ok) throw new Error(`Anthropic API error (${response.status}): ${await response.text()}`);
   const data = await response.json();
   if (data.stop_reason === "refusal") throw new Error(`Anthropic refusal (${(data.stop_details && data.stop_details.category) || "unknown"})`);
+  // Για απαντήσεις JSON: κομμένη απάντηση = άκυρο JSON, οπότε το δηλώνουμε καθαρά.
+  if (opts.failOnTruncate && data.stop_reason === "max_tokens") throw new Error("Η απάντηση κόπηκε (max_tokens).");
   return data.content.filter((b) => b.type === "text").map((b) => b.text).join("");
 }
 
@@ -520,7 +522,7 @@ app.post("/api/plan", async (req, res) => {
       });
     }
 
-    const parsed = extractJson(await callClaude(PLANNER_SYSTEM_PROMPT, userMessage, 4000));
+    const parsed = extractJson(await callClaude(PLANNER_SYSTEM_PROMPT, userMessage, 8000, { failOnTruncate: true }));
     const title = parsed.goal || goal;
     const { data: goalRow, error: goalError } = await req.sb.from("goals")
       .insert({ title, estimated_total_duration: parsed.estimated_total_duration || "" }).select("id").single();
@@ -622,7 +624,7 @@ app.post("/api/goals/:id/intensity", async (req, res) => {
       if (done.length) msg += `Ολοκληρωμένα: ${done.map((s) => `«${s.title}»`).join(", ")}\n`;
       msg += `Απομένουν: ${left.map((s) => `«${s.title}» (${s.difficulty})`).join(", ")}\n`;
     });
-    const parsed = extractJson(await callClaude(INTENSITY_SYSTEM_PROMPT, msg, 3000));
+    const parsed = extractJson(await callClaude(INTENSITY_SYSTEM_PROMPT, msg, 6000, { failOnTruncate: true }));
     const byId = new Map((parsed.milestones || []).map((x) => [String(x.id), Array.isArray(x.subgoals) ? x.subgoals.filter((s) => s && typeof s.title === "string" && s.title.trim()).slice(0, 5) : []]));
 
     for (const { m, subs } of open) {
@@ -664,7 +666,14 @@ app.post("/api/goals/:id/digest", async (req, res) => {
     });
     let msg = `Στόχος: ${goal.title}\n\nΒήματα του πλάνου:${stepsText}\nΑρχεία του χρήστη:\n`;
     files.forEach((f) => { msg += `\n--- Αρχείο: ${f.name} ---\n${f.text}\n`; });
-    const digest = cleanDigest(extractJson(await callClaude(DIGEST_SYSTEM_PROMPT, msg, 5000)), stepRefs, files.map((f) => f.name));
+    // Τα ελληνικά θέλουν πολλά tokens: μεγάλο όριο και, αν η απάντηση κοπεί ή δεν είναι έγκυρο JSON, μία ακόμα πιο σύντομη προσπάθεια.
+    let raw;
+    try { raw = extractJson(await callClaude(DIGEST_SYSTEM_PROMPT, msg, 14000, { failOnTruncate: true })); }
+    catch (firstErr) {
+      console.warn("Έγγραφο σημαντικών: 2η προσπάθεια μετά από:", firstErr.message || firstErr);
+      raw = extractJson(await callClaude(DIGEST_SYSTEM_PROMPT, msg + "\n\nΣΗΜΑΝΤΙΚΟ: κράτα το έγγραφο σύντομο (έως 8 βασικά σημεία και λίγες σημειώσεις ανά βήμα), ώστε να χωράει ολόκληρο.", 14000, { failOnTruncate: true }));
+    }
+    const digest = cleanDigest(raw, stepRefs, files.map((f) => f.name));
     if (!digest.overview && !digest.keyPoints.length) throw new Error("Κενό έγγραφο.");
     digest.goalTitle = goal.title;
     digest.sourceFiles = files.map((f) => f.name);

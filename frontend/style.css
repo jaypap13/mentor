@@ -1369,3 +1369,10 @@ body[data-loadbar="gold"] .app-loadbar { --lb: #c9a227; }
 .intensity-fab[aria-expanded="true"] { background: #c96f3a; }
 #screen-goal-detail .page-wrap { padding-bottom: 180px; }
 .attach-unread { font-size: 11.5px; color: #b0553a; white-space: nowrap; }
+/* Το − / + στο κέντρο του κύκλου (χωρίς padding του κουμπιού). */
+.goal-hours-btn { display: flex; align-items: center; justify-content: center; padding: 0; }
+/* Η διάρκεια του σταδίου αναδιπλώνεται αντί να βγαίνει έξω από την κάρτα. */
+.milestone-title-row { flex-wrap: wrap; align-items: flex-start; row-gap: 4px; }
+.milestone-title-row p { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.milestone-duration { white-space: normal; overflow-wrap: anywhere; max-width: 100%; text-align: right; }
+.milestone-card { min-width: 0; overflow-wrap: anywhere; }
