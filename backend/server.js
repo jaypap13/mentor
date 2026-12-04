@@ -1073,10 +1073,10 @@ app.delete("/api/forum/posts/:id", async (req, res) => {
   res.json({ ok: true });
 });
 // Οι φωτογραφίες/βίντεο που έχει δημοσιεύσει κάποιος, για το προφίλ του.
-// Οι δικές μου δημοσιεύσεις και απαντήσεις στην κοινότητα (για «Οι δημοσιεύσεις μου» στο προφίλ).
+// Οι φωτογραφίες/βίντεο που έχω ανεβάσει στην κοινότητα (για «Οι δημοσιεύσεις μου» στο προφίλ).
 app.get("/api/my-posts", async (req, res) => {
   const { data, error } = await req.sb.from("forum_posts").select("id, board, parent_id, message, media_type, media_path, created_at")
-    .eq("author_id", req.userId).order("created_at", { ascending: false }).limit(200);
+    .eq("author_id", req.userId).not("media_path", "is", null).order("created_at", { ascending: false }).limit(200);
   if (error) return sendDbError(res, error);
   // Οι απαντήσεις δεν έχουν δικό τους board: το παίρνουν από την αρχική δημοσίευση.
   const byId = new Map(data.map((p) => [p.id, p]));
