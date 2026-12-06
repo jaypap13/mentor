@@ -117,7 +117,7 @@ function checkRateLimit(userId) {
   return true;
 }
 
-module.exports = function registerCoachRoutes(app, { apiKey, goalSelect, loggedSteps = async () => [], buildYoutubeSearchUrl, isUuid, sendDbError, interviewThemes = [], hasAiConsent = async () => true, aiConsentError = { error: "Οι λειτουργίες AI είναι απενεργοποιημένες." } }) {
+module.exports = function registerCoachRoutes(app, { apiKey, goalSelect, loggedSteps = async () => [], buildYoutubeSearchUrl, isUuid, sendDbError, interviewThemes = [], hasAiConsent = async () => true, aiConsentError = { error: "Οι λειτουργίες AI είναι απενεργοποιημένες." }, recordAiUsage = async () => {} }) {
   const client = apiKey ? new Anthropic({ apiKey }) : null;
   const themeIds = interviewThemes.map((t) => t.id);
   const themeList = interviewThemes.map((t) => `${t.id}: «${t.title}»${t.author ? ` (ψυχολόγος: ${t.author.name})` : ""} — ${t.description}`).join("\n");
@@ -249,6 +249,7 @@ ${themeList}`,
         reply = "Δεν μπορώ να βοηθήσω με αυτό εδώ. Αν περνάς κάτι δύσκολο, μίλησε με έναν από τους μέντορες της εφαρμογής ή κάλεσε το 10306 (24ωρη γραμμή υποστήριξης). Για άμεσο κίνδυνο κάλεσε το 112.";
       }
       if (!reply) reply = collected.proposals.length || collected.actions.length ? "Δες την πρότασή μου παρακάτω." : "Συγγνώμη, δεν κατάφερα να απαντήσω. Δοκίμασε ξανά.";
+      await recordAiUsage(req, "coach");
       res.json({ reply, actions: collected.actions, proposals: collected.proposals });
     } catch (e) {
       if (e instanceof Anthropic.RateLimitError) return res.status(429).json({ error: "Ο coach έχει πολλή κίνηση. Δοκίμασε ξανά σε λίγο." });
