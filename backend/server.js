@@ -459,7 +459,25 @@ const PLAN_MAX_GOAL_CHARS = 2000;
 const PLAN_MAX_ATTACHMENTS = 5;
 const PLAN_MAX_ATTACHMENT_CHARS = 6000;
 const DIGEST_MAX_ATTACHMENT_CHARS = 20000; // το έγγραφο με τα σημαντικά διαβάζει περισσότερο από κάθε αρχείο
+const PLAN_MONTHLY_LIMIT = 15; // νέα πλάνα ανά χρήστη τον μήνα (τα μηνύματα στον coach δεν έχουν μηνιαίο όριο)
 const planTimes = new Map();
+// Μέτρηση χρήσης AI στη Supabase (πίνακας ai_usage, βλ. supabase/ai-usage.sql).
+// Αν ο πίνακας δεν υπάρχει ακόμα, δεν μπλοκάρουμε τον χρήστη.
+function monthStart() { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); }
+async function monthlyAiUsage(req, kind) {
+  const { count, error } = await req.sb.from("ai_usage").select("id", { count: "exact", head: true })
+    .eq("kind", kind).gte("created_at", monthStart().toISOString());
+  if (error) { console.warn("ai_usage (ανάγνωση):", error.message); return 0; }
+  return count || 0;
+}
+async function recordAiUsage(req, kind) {
+  try { const { error } = await req.sb.from("ai_usage").insert({ kind }); if (error) console.warn("ai_usage (εγγραφή):", error.message); }
+  catch (e) { console.warn("ai_usage (εγγραφή):", e.message); }
+}
+function planMonthlyLimitError() {
+  const s = monthStart(); const next = new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth() + 1, 1));
+  return { error: `Έφτασες τα ${PLAN_MONTHLY_LIMIT} πλάνα αυτού του μήνα. Θα μπορείς να φτιάξεις νέα από ${next.getUTCDate()}/${next.getUTCMonth() + 1}. Ο coach είναι εδώ για ό,τι χρειαστείς μέχρι τότε 🌿`, code: "plan_monthly_limit" };
+}
 function checkPlanLimit(userId) {
   const now = Date.now();
   const recent = (planTimes.get(userId) || []).filter((t) => now - t < 24 * 3600e3);
@@ -505,6 +523,7 @@ app.post("/api/plan", async (req, res) => {
     if (Array.isArray(attachments) && attachments.length > PLAN_MAX_ATTACHMENTS) return res.status(400).json({ error: `Μπορείς να επισυνάψεις έως ${PLAN_MAX_ATTACHMENTS} αρχεία.` });
     if (!(await getMyProfile(req))) return res.status(401).json({ error: "Χρειάζεται προφίλ." });
     if (!(await hasAiConsent(req))) return res.status(403).json(AI_CONSENT_ERROR);
+    if ((await monthlyAiUsage(req, "plan")) >= PLAN_MONTHLY_LIMIT) return res.status(429).json(planMonthlyLimitError());
     if (!checkPlanLimit(req.userId)) return res.status(429).json({ error: "Έφτιαξες πολλά πλάνα σε λίγη ώρα. Δοκίμασε ξανά αργότερα." });
 
     // Αν ο χρήστης επισύναψε αναγνώσιμα αρχεία (το frontend τα διαβάζει ήδη σε
@@ -523,6 +542,7 @@ app.post("/api/plan", async (req, res) => {
     }
 
     const parsed = extractJson(await callClaude(PLANNER_SYSTEM_PROMPT, userMessage, 8000, { failOnTruncate: true }));
+    await recordAiUsage(req, "plan");
     const title = parsed.goal || goal;
     const { data: goalRow, error: goalError } = await req.sb.from("goals")
       .insert({ title, estimated_total_duration: parsed.estimated_total_duration || "" }).select("id").single();
@@ -625,6 +645,7 @@ app.post("/api/goals/:id/intensity", async (req, res) => {
       msg += `Απομένουν: ${left.map((s) => `«${s.title}» (${s.difficulty})`).join(", ")}\n`;
     });
     const parsed = extractJson(await callClaude(INTENSITY_SYSTEM_PROMPT, msg, 6000, { failOnTruncate: true }));
+    await recordAiUsage(req, "intensity");
     const byId = new Map((parsed.milestones || []).map((x) => [String(x.id), Array.isArray(x.subgoals) ? x.subgoals.filter((s) => s && typeof s.title === "string" && s.title.trim()).slice(0, 5) : []]));
 
     for (const { m, subs } of open) {
@@ -673,6 +694,7 @@ app.post("/api/goals/:id/digest", async (req, res) => {
       console.warn("Έγγραφο σημαντικών: 2η προσπάθεια μετά από:", firstErr.message || firstErr);
       raw = extractJson(await callClaude(DIGEST_SYSTEM_PROMPT, msg + "\n\nΣΗΜΑΝΤΙΚΟ: κράτα το έγγραφο σύντομο (έως 8 βασικά σημεία και λίγες σημειώσεις ανά βήμα), ώστε να χωράει ολόκληρο.", 14000, { failOnTruncate: true }));
     }
+    await recordAiUsage(req, "digest");
     const digest = cleanDigest(raw, stepRefs, files.map((f) => f.name));
     if (!digest.overview && !digest.keyPoints.length) throw new Error("Κενό έγγραφο.");
     digest.goalTitle = goal.title;
@@ -1196,7 +1218,7 @@ app.post("/api/messages", async (req, res) => {
 });
 
 // AI coach (συνομιλία, πρόταση για σπάσιμο βημάτων, ειδοποίηση στην αρχική) — βλ. coach.js
-require("./coach")(app, { apiKey: ANTHROPIC_API_KEY, goalSelect: GOAL_SELECT, loggedSteps, buildYoutubeSearchUrl, isUuid, sendDbError, interviewThemes: INTERVIEW_THEMES, hasAiConsent, aiConsentError: AI_CONSENT_ERROR });
+require("./coach")(app, { apiKey: ANTHROPIC_API_KEY, goalSelect: GOAL_SELECT, loggedSteps, buildYoutubeSearchUrl, isUuid, sendDbError, interviewThemes: INTERVIEW_THEMES, hasAiConsent, aiConsentError: AI_CONSENT_ERROR, recordAiUsage });
 
 // Αυτόματη διαγραφή λογαριασμών μετά από 24 μήνες αδράνειας — βλ. maintenance.js
 require("./maintenance")({ supabaseUrl: SUPABASE_URL, sendPush: require("./push").sendTo });

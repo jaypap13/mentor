@@ -1,0 +1,16 @@
+# Netlify: φιλοξενία του frontend (στατικά αρχεία, χωρίς build).
+[build]
+  publish = "frontend"
+  command = ""
+
+# Ο service worker να μην κρατιέται σε cache, ώστε οι χρήστες να παίρνουν πάντα την τελευταία έκδοση.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
