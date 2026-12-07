@@ -262,7 +262,7 @@ textarea:focus, input:focus { outline: none; border-color: var(--accent); }
   .top-bar:has(.guest-chip) .mode-btn { padding-left: 9px; padding-right: 9px; font-size: 12.5px; }
 }
 .profile-chip.guest-chip i { color: #4285f4; font-size: 16px; }
-.signin-sheet { position: fixed; inset: 0; z-index: 200; background: rgba(31, 36, 32, .45); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.signin-sheet { position: fixed; inset: 0; z-index: 2000; background: rgba(31, 36, 32, .45); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
 .signin-sheet[hidden] { display: none; }
 .signin-sheet-card { width: 100%; max-width: 420px; background: var(--surface); border-radius: 22px; padding: 22px 20px 16px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.2); }
 .signin-sheet-logo { width: 52px; height: 52px; border-radius: 14px; }
@@ -513,7 +513,7 @@ textarea:focus, input:focus { outline: none; border-color: var(--accent); }
 .help-now-btn { -webkit-appearance: none; appearance: none; position: fixed; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 900; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; border: 1px solid rgba(179,73,47,.35); background: #fff; color: var(--danger); font: inherit; font-size: 12.5px; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.12); cursor: pointer; }
 .help-now-btn i { font-size: 16px; }
 body[data-screen="chat"] .help-now-btn, body[data-screen="coach"] .help-now-btn { bottom: calc(76px + env(safe-area-inset-bottom)); }
-.help-now-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(20,20,20,.45); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.help-now-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(20,20,20,.45); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
 .help-now-overlay[hidden] { display: none; }
 .help-now-card { position: relative; width: 100%; max-width: 440px; background: var(--surface, #fff); border-radius: 18px; padding: 22px 18px 16px; box-shadow: 0 10px 40px rgba(0,0,0,.25); max-height: calc(100% - 20px); overflow: auto; }
 .help-now-card h2 { margin: 0 34px 8px 0; font-size: 20px; color: var(--danger); }
@@ -928,7 +928,7 @@ body[data-screen="profile-edit"] {
 body[data-screen="profile-edit"]:has(#pf-savebar:not([hidden])) .help-now-btn { bottom: calc(132px + env(safe-area-inset-bottom)); }
 
 /* Παράθυρο εικόνας προφίλ */
-.pf-sheet-backdrop { position: fixed; inset: 0; z-index: 950; background: rgba(40, 32, 24, .35); display: flex; align-items: flex-end; justify-content: center; }
+.pf-sheet-backdrop { position: fixed; inset: 0; z-index: 2000; background: rgba(40, 32, 24, .35); display: flex; align-items: flex-end; justify-content: center; }
 .pf-sheet { background: var(--surface); width: min(460px, 100%); border-radius: 22px 22px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); max-height: 85vh; overflow-y: auto; }
 .pf-sheet h3 { margin: 0 0 4px; font-family: var(--font-heading); font-size: 18px; }
 .pf-sheet-done { width: 100%; justify-content: center; margin-top: 18px; }

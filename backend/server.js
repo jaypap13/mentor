@@ -510,7 +510,7 @@ function planContextText(ctx) {
   const t = PLAN_GOAL_TYPES[ctx.type];
   if (t) lines.push(`Είδος στόχου: ${t.label}. ${t.hint}`);
   const h = Number(ctx.weeklyHours);
-  if (Number.isFinite(h) && h >= 1 && h <= 40) lines.push(`Διαθέσιμος χρόνος: περίπου ${Math.round(h)} ώρες την εβδομάδα. Οι διάρκειες των βημάτων και η συνολική εκτίμηση να χωράνε ρεαλιστικά σε αυτό, μαζί με χρόνο ξεκούρασης.`);
+  if (Number.isFinite(h) && h >= 1) lines.push(`Διαθέσιμος χρόνος: περίπου ${Math.round(h)} ώρες την εβδομάδα. Οι διάρκειες των βημάτων και η συνολική εκτίμηση να χωράνε ρεαλιστικά σε αυτό, μαζί με χρόνο ξεκούρασης.`);
   if (Object.prototype.hasOwnProperty.call(PLAN_DEADLINES, ctx.deadline)) lines.push(PLAN_DEADLINES[ctx.deadline] ? `Προθεσμία: ${PLAN_DEADLINES[ctx.deadline]} από σήμερα. Αν δεν χωράει ρεαλιστικά, προτίμησε λιγότερα αλλά εφικτά βήματα και πες το στη συνολική εκτίμηση.` : "Δεν υπάρχει προθεσμία· πήγαινε με ήπιο, σταθερό ρυθμό.");
   const lvl = intensityLevel(ctx.intensity); if (lvl) lines.push(PLAN_INTENSITY[lvl]);
   return lines.length ? `\n\nΠλαίσιο από τον χρήστη (λάβε το υπόψη στο πλάνο):\n- ${lines.join("\n- ")}` : "";
