@@ -1562,7 +1562,7 @@ function renderMentorsList(list) {
   c.innerHTML = list.map((p)=>`<button class="profile-card" data-view-profile-id="${p.id}"><span class="avatar-wrap"><span class="profile-card-avatar">${avatarHtml(p,"card-photo")}</span>${mentorBadgeHtml(p)}</span><span class="profile-card-info"><strong>${escapeHtml(p.username)}</strong><span class="profile-role-badge">Μέντορας</span></span></button>`).join("");
   c.querySelectorAll("[data-view-profile-id]").forEach((btn)=>btn.addEventListener("click",()=>openProfileView(btn.dataset.viewProfileId,"mentors")));
 }
-document.getElementById("mentors-search").addEventListener("input", (e)=>{ const q=e.target.value.trim().toLowerCase(); renderMentorsList(q?allMentorsCache.filter((p)=>p.username.toLowerCase().includes(q)):allMentorsCache); });
+document.getElementById("mentors-search").addEventListener("input", (e)=>{ const q=searchNorm(e.target.value); renderMentorsList(q?allMentorsCache.filter((p)=>searchNorm(p.username).includes(q)):allMentorsCache); });
 
 async function openProfileView(profileId, ret) {
   try { const res=await apiFetch(`${API_BASE}/profiles/${profileId}`); const profile=await res.json(); state.viewingProfile=profile; state.profileViewReturnScreen=ret||"home"; renderProfileView(); showScreen("profile-view"); } catch(e){}
@@ -1634,9 +1634,11 @@ async function loadConversations() {
   } catch(e) { c.innerHTML=`<p class="empty-state">Σφάλμα.</p>`; }
   mEl.querySelector("[data-dm-find]").addEventListener("click", () => showScreen("mentors"));
 }
+// Αναζήτηση ονομάτων χωρίς τόνους/κεφαλαία: «γιαννης» βρίσκει τον «Γιάννης».
+function searchNorm(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ς/g, "σ").trim(); }
 document.getElementById("messages-search").addEventListener("input", async (e) => {
-  const q=e.target.value.trim().toLowerCase(); const r=document.getElementById("messages-search-results"); if(!q){r.innerHTML="";return;}
-  try { const res=await apiFetch(`${API_BASE}/profiles`); const profiles=await res.json(); const matches=profiles.filter((p)=>p.username.toLowerCase().includes(q)&&(!state.currentProfile||p.id!==state.currentProfile.id));
+  const q=searchNorm(e.target.value); const r=document.getElementById("messages-search-results"); if(!q){r.innerHTML="";return;}
+  try { const res=await apiFetch(`${API_BASE}/profiles`); const profiles=await res.json(); const matches=profiles.filter((p)=>searchNorm(p.username).includes(q)&&(!state.currentProfile||p.id!==state.currentProfile.id));
     if(!matches.length){r.innerHTML=`<p class="empty-state">Δεν βρέθηκε.</p>`;return;}
     r.innerHTML = matches.map((p)=>`<button class="conversation-card" data-start-chat-id="${p.id}"><span class="avatar-wrap"><span class="conversation-avatar">${avatarHtml(p,"")}</span>${mentorBadgeHtml(p)}</span><span class="conversation-info"><strong>${escapeHtml(p.username)}</strong></span></button>`).join("");
     r.querySelectorAll("[data-start-chat-id]").forEach((btn)=>{ const p=matches.find((p)=>p.id===btn.dataset.startChatId); btn.addEventListener("click",()=>openChat(p)); });
