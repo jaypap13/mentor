@@ -1902,6 +1902,7 @@ function isInstalledApp() { return window.matchMedia("(display-mode: standalone)
 function isIos() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
 function maybeShowInstallPrompt() {
   if (isInstalledApp() || state.screen !== "home") return;
+  if (state.guest || !state.currentProfile) return; // μόνο αφού έχει συνδεθεί με το email του
   if (!deferredInstallEvent && !isIos()) return;
   const dismissedAt = Number(localStorage.getItem(INSTALL_DISMISSED_KEY)) || 0;
   if (Date.now() - dismissedAt < INSTALL_ASK_AGAIN_MS) return;
