@@ -1179,7 +1179,7 @@ app.delete("/api/favorites/:postId", async (req, res) => {
 const push = require("./push")(app, { sendDbError });
 
 // ─────────────────────────── Προσωπικά μηνύματα ───────────────────────────
-const toMessage = (m) => ({ id: m.id, fromProfileId: m.sender_id, toProfileId: m.recipient_id, text: m.text, createdAt: m.created_at });
+const toMessage = (m) => ({ id: m.id, fromProfileId: m.sender_id, toProfileId: m.recipient_id, text: m.text, createdAt: m.created_at, readAt: m.read_at || null });
 app.get("/api/messages/conversations", async (req, res) => {
   // Οι κανόνες της βάσης επιστρέφουν μόνο μηνύματα όπου ο χρήστης είναι αποστολέας ή παραλήπτης.
   const { data: msgs, error } = await req.sb.from("messages").select("sender_id, recipient_id, text, created_at").order("created_at", { ascending: false }).limit(1000);
@@ -1200,6 +1200,8 @@ app.get("/api/messages/conversations", async (req, res) => {
 app.get("/api/messages/:otherProfileId", async (req, res) => {
   const otherId = req.params.otherProfileId;
   if (!isUuid(otherId)) return res.json([]);
+  // Όταν ο χρήστης βλέπει τη συνομιλία, τα μηνύματα που έλαβε γίνονται «Διαβάστηκε» για τον αποστολέα.
+  if (req.query.seen === "1") { const { error: rError } = await req.sb.rpc("mark_messages_read", { p_partner: otherId }); if (rError) console.warn("mark_messages_read:", rError.message); }
   const { data, error } = await req.sb.from("messages").select("*")
     .or(`and(sender_id.eq.${req.userId},recipient_id.eq.${otherId}),and(sender_id.eq.${otherId},recipient_id.eq.${req.userId})`)
     .order("created_at");

@@ -1660,10 +1660,12 @@ async function loadChatMessages(silent) {
   const c=document.getElementById("chat-messages"); if(!state.chatPartner) return;
   const wasEmpty = c.querySelector(".empty-state");
   if (!c.children.length || wasEmpty) c.innerHTML=`<p class="empty-state">Φόρτωση…</p>`;
-  try { const res=await apiFetch(`${API_BASE}/messages/${state.chatPartner.id}`, silent ? { silent: true } : {}); const msgs=await res.json();
+  try { const res=await apiFetch(`${API_BASE}/messages/${state.chatPartner.id}${document.visibilityState==="visible"?"?seen=1":""}`, silent ? { silent: true } : {}); const msgs=await res.json();
     const nearBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 60;
     if (!msgs.length) c.innerHTML=`<p class="empty-state">Καμία συνομιλία ακόμα.</p>`;
-    else c.innerHTML = msgs.map((m)=>{ const mine=state.currentProfile&&m.fromProfileId===state.currentProfile.id; return `<div class="chat-bubble ${mine?"mine":"theirs"}">${escapeHtml(m.text)}</div>`; }).join("");
+    else { const myId=state.currentProfile&&state.currentProfile.id; let lastMine=-1; msgs.forEach((m,i)=>{ if(m.fromProfileId===myId) lastMine=i; });
+      // Κάτω από το τελευταίο μήνυμα που έστειλα: «Παραδόθηκε» ή «Διαβάστηκε» (όπως στα SMS).
+      c.innerHTML = msgs.map((m,i)=>{ const mine=m.fromProfileId===myId; const status = i===lastMine ? `<div class="chat-status">${m.readAt?"Διαβάστηκε":"Παραδόθηκε"}</div>` : ""; return `<div class="chat-bubble ${mine?"mine":"theirs"}">${escapeHtml(m.text)}</div>${status}`; }).join(""); }
     if (nearBottom) c.scrollTop=c.scrollHeight;
   } catch(e) { /* σιωπηλή αποτυχία στο polling ώστε να μη διακόπτεται η συνομιλία */ }
 }
