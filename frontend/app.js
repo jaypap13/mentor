@@ -2420,9 +2420,13 @@ async function saveNotifSettings() {
 document.getElementById("notif-test-btn").addEventListener("click", async () => {
   const btn = document.getElementById("notif-test-btn"); btn.disabled = true; notifStatus("");
   try {
-    const res = await apiFetch(`${API_BASE}/push/test`, { method: "POST" });
+    // Η δοκιμή πάει μόνο σε αυτή τη συσκευή· πρώτα ξαναστέλνουμε τη συνδρομή της ώστε να είναι σίγουρα καταχωρημένη.
+    const sub = await getPushSubscription().catch(() => null);
+    if (!sub || Notification.permission !== "granted") { notifStatus("Οι ειδοποιήσεις δεν είναι ενεργές σε αυτή τη συσκευή. Άνοιξέ τες από τον διακόπτη παραπάνω."); return; }
+    await savePushSubscription(sub);
+    const res = await apiFetch(`${API_BASE}/push/test`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
     const data = await res.json().catch(() => null);
-    notifStatus(res.ok ? "Στάλθηκε. Θα εμφανιστεί σε λίγα δευτερόλεπτα." : (data && data.error) || "Δεν στάλθηκε. Δοκίμασε ξανά.");
+    notifStatus(res.ok ? "Στάλθηκε σε αυτή τη συσκευή. Αν δεν εμφανιστεί σε λίγα δευτερόλεπτα, έλεγξε ότι οι ειδοποιήσεις του browser επιτρέπονται στις ρυθμίσεις του κινητού (και ότι δεν είναι ενεργό το «Μην ενοχλείτε»)." : (data && data.error) || "Δεν στάλθηκε. Δοκίμασε ξανά.");
   } catch (e) { notifStatus("Δεν ήταν δυνατή η σύνδεση με τον server."); }
   finally { btn.disabled = false; }
 });

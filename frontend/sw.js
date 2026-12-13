@@ -3,6 +3,11 @@
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
+// Στις συσκευές Apple (iPhone/iPad και Safari σε Mac) κάθε push πρέπει να δείχνει ειδοποίηση·
+// αλλιώς θεωρείται «σιωπηλό» και μετά από λίγα τέτοια το Safari μπορεί να κόψει τις ειδοποιήσεις.
+const UA = (self.navigator && self.navigator.userAgent) || "";
+const MUST_SHOW = /iPhone|iPad|iPod|Macintosh/i.test(UA) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS|Android/i.test(UA);
+
 // Το κείμενο έρχεται από το backend και είναι πάντα ουδέτερο (π.χ. «Έχεις νέο μήνυμα»).
 self.addEventListener("push", (event) => {
   let data = {};
@@ -12,7 +17,8 @@ self.addEventListener("push", (event) => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     // Αν ο χρήστης έχει ήδη ανοιχτή και μπροστά την εφαρμογή, δεν χρειάζεται ειδοποίηση.
     const visible = windows.find((c) => c.visibilityState === "visible" && c.focused);
-    if (visible && data.tag !== "test") { visible.postMessage({ type: "push", ...target }); return; }
+    if (visible) visible.postMessage({ type: "push", ...target });
+    if (visible && data.tag !== "test" && !MUST_SHOW) return;
     await self.registration.showNotification(data.title || "Mentor", {
       body: data.body || "Έχεις κάτι νέο",
       tag: data.tag || "mentor",

@@ -86,17 +86,29 @@ function setupPush(app, { sendDbError }) {
     res.json({ ok: true });
   });
 
-  // Δοκιμαστική ειδοποίηση στις δικές σου συσκευές (έως 1 ανά 10 δευτερόλεπτα).
+  // Δοκιμαστική ειδοποίηση μόνο στη συσκευή που την ζήτησε (έως 1 ανά 10 δευτερόλεπτα).
+  // Αλλιώς ένα «Στάλθηκε» μπορεί να σημαίνει ότι έφτασε σε άλλη συσκευή (π.χ. στον υπολογιστή αντί για το κινητό).
   const lastTest = new Map();
   app.post("/api/push/test", async (req, res) => {
     if (!enabled) return res.status(503).json({ error: "Οι ειδοποιήσεις δεν είναι ακόμα διαθέσιμες." });
+    const endpoint = req.body && req.body.endpoint;
+    if (typeof endpoint !== "string" || !endpoint) return res.status(400).json({ error: "Οι ειδοποιήσεις δεν είναι ενεργές σε αυτή τη συσκευή." });
     if (Date.now() - (lastTest.get(req.userId) || 0) < 10000) return res.status(429).json({ error: "Περίμενε λίγα δευτερόλεπτα και δοκίμασε ξανά." });
     lastTest.set(req.userId, Date.now());
-    const { data, error } = await req.sb.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", req.userId).limit(10);
+    const { data, error } = await req.sb.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", req.userId).eq("endpoint", endpoint).maybeSingle();
     if (error) return sendDbError(res, error);
-    const sent = await sendTo(data, "test");
-    if (!sent) return res.status(400).json({ error: "Δεν βρέθηκε συσκευή με ενεργές ειδοποιήσεις." });
-    res.json({ sent });
+    if (!data) return res.status(404).json({ error: "Αυτή η συσκευή δεν είναι καταχωρημένη. Κλείσε και ξανάνοιξε τις ειδοποιήσεις σε αυτή τη συσκευή." });
+    try {
+      await webpush.sendNotification({ endpoint: data.endpoint, keys: { p256dh: data.p256dh, auth: data.auth } }, JSON.stringify(PAYLOADS.test), { TTL: 600, urgency: "high" });
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) {
+        await req.sb.from("push_subscriptions").delete().eq("endpoint", endpoint).eq("user_id", req.userId);
+        return res.status(410).json({ error: "Η συσκευή δεν δέχεται πια ειδοποιήσεις. Κλείσε και ξανάνοιξε τις ειδοποιήσεις σε αυτή τη συσκευή." });
+      }
+      console.error("Push test απέτυχε:", err.statusCode || "", String(err.body || err.message || err).slice(0, 200));
+      return res.status(502).json({ error: "Δεν στάλθηκε. Δοκίμασε ξανά σε λίγο." });
+    }
+    res.json({ sent: 1 });
   });
 
   // Καλείται μετά από νέο μήνυμα / απάντηση. Δεν καθυστερεί ποτέ την απάντηση στον χρήστη
