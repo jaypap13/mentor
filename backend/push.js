@@ -105,8 +105,15 @@ function setupPush(app, { sendDbError }) {
         await req.sb.from("push_subscriptions").delete().eq("endpoint", endpoint).eq("user_id", req.userId);
         return res.status(410).json({ error: "Η συσκευή δεν δέχεται πια ειδοποιήσεις. Κλείσε και ξανάνοιξε τις ειδοποιήσεις σε αυτή τη συσκευή." });
       }
-      console.error("Push test απέτυχε:", err.statusCode || "", String(err.body || err.message || err).slice(0, 200));
-      return res.status(502).json({ error: "Δεν στάλθηκε. Δοκίμασε ξανά σε λίγο." });
+      const code = err.statusCode || 0, reason = String(err.body || err.message || err).slice(0, 200);
+      console.error("Push test απέτυχε:", code, reason);
+      // 400/403: η συνδρομή της συσκευής δεν ταιριάζει με τα τωρινά κλειδιά (π.χ. φτιάχτηκε με παλιά κλειδιά VAPID).
+      // Τη σβήνουμε ώστε με κλείσιμο/άνοιγμα του διακόπτη να φτιαχτεί καινούργια.
+      if (code === 400 || code === 403) {
+        await req.sb.from("push_subscriptions").delete().eq("endpoint", endpoint).eq("user_id", req.userId);
+        return res.status(502).json({ error: `Η συσκευή χρειάζεται νέα ενεργοποίηση: κλείσε και ξανάνοιξε τον διακόπτη ειδοποιήσεων και δοκίμασε ξανά. (κωδικός ${code})`, code, reason });
+      }
+      return res.status(502).json({ error: `Δεν στάλθηκε. Δοκίμασε ξανά σε λίγο. (κωδικός ${code || "δικτύου"})`, code, reason });
     }
     res.json({ sent: 1 });
   });
