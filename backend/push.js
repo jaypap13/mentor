@@ -6,11 +6,20 @@
 // την ψυχική υγεία.
 const webpush = require("web-push");
 
-const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || "";
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "";
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "https://vermillion-custard-dc5bcb.netlify.app";
+// Καθαρίζουμε κενά, αλλαγές γραμμής και εισαγωγικά που μπαίνουν εύκολα με copy-paste στο Render:
+// η Apple απορρίπτει την υπογραφή (403 BadJwtToken) αν το subject έχει έστω ένα κρυφό κενό.
+const clean = (v) => String(v || "").trim().replace(/^["']+|["']+$/g, "").trim();
+const VAPID_PUBLIC_KEY = clean(process.env.VAPID_PUBLIC_KEY);
+const VAPID_PRIVATE_KEY = clean(process.env.VAPID_PRIVATE_KEY);
+const VAPID_SUBJECT = clean(process.env.VAPID_SUBJECT).replace(/^mailto:\s+/i, "mailto:") || "https://vermillion-custard-dc5bcb.netlify.app";
 const enabled = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
-if (enabled) webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+if (enabled) {
+  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+  // Στα logs φαίνεται μόνο το είδος και το τέλος του subject (όχι ολόκληρο το email).
+  const masked = VAPID_SUBJECT.startsWith("mailto:") ? `mailto:…@${VAPID_SUBJECT.split("@")[1] || "?"}` : VAPID_SUBJECT;
+  const raw = String(process.env.VAPID_SUBJECT || "");
+  console.log(`Push: VAPID subject = ${masked}${raw && raw !== VAPID_SUBJECT ? " (καθαρίστηκε από κενά/εισαγωγικά)" : ""}`);
+}
 else console.warn("⚠️  Λείπουν τα VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY από το .env: οι ειδοποιήσεις push είναι ανενεργές.");
 
 const PAYLOADS = {
