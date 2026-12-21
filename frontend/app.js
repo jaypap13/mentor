@@ -66,7 +66,10 @@ function showScreen(name) {
   }
   if (state.screen === "chat" && name !== "chat") stopChatPolling();
   if (state.screen === "music" && name !== "music") stopMixer();
+  if (state.screen !== name) pauseAllVideos(); // π.χ. φεύγεις από το φόρουμ: το βίντεο σταματά
   state.screen = name; document.body.dataset.screen = name;
+  // Το κουμπί «Χρειάζομαι βοήθεια τώρα» δεν εμφανίζεται στον AI coach και στα μηνύματα.
+  document.getElementById("help-now-btn").style.display = ["coach", "messages", "chat"].includes(name) ? "none" : "";
   SCREEN_IDS.forEach((id) => { const el = document.getElementById(`screen-${id}`); if (el) el.hidden = id !== name; });
   document.getElementById("top-bar").style.display = NO_TOPBAR_SCREENS.includes(name) ? "none" : "flex";
   document.body.style.backgroundColor = SCREEN_BG_COLORS[name] || "";
@@ -1148,7 +1151,8 @@ function renderInterviews() {
   const author=document.getElementById("interview-author"); const a=theme&&theme.author;
   document.getElementById("screen-burnout-info").classList.toggle("has-author", Boolean(a));
   author.hidden=!a;
-  author.innerHTML = a ? `${a.photo?`<img class="interview-author-photo" src="${escapeHtml(a.photo)}" alt="${escapeHtml(a.name)}" />`:""}<p class="interview-author-label">Η συνέντευξη δόθηκε από</p><p class="interview-author-name">${escapeHtml(a.name)}</p><p class="interview-author-bio">${escapeHtml(a.bio)}</p>` : "";
+  author.innerHTML = a ? `${a.photo?`<img class="interview-author-photo" src="${escapeHtml(a.photo)}" alt="${escapeHtml(a.name)}" />`:""}<p class="interview-author-label">Η συνέντευξη δόθηκε από</p><p class="interview-author-name">${escapeHtml(a.name)}</p>${a.bio?clampTextHtml(a.bio,"interview-author-bio"):""}` : "";
+  wireClamps(author);
 }
 async function loadBurnoutInfo() {
   const c=document.getElementById("burnout-info-list"); if (!state.interviewThemes) c.innerHTML=`<p class="empty-state">Φόρτωση…</p>`;
@@ -1645,13 +1649,19 @@ document.getElementById("messages-search").addEventListener("input", async (e) =
   } catch(e) { r.innerHTML=`<p class="empty-state">Σφάλμα.</p>`; }
 });
 state.chatPollTimer = null;
-function stopChatPolling() { if (state.chatPollTimer) { clearInterval(state.chatPollTimer); state.chatPollTimer = null; } }
+// Λέμε στον server ότι δεν βλέπουμε πια το τσατ, ώστε να ξαναέρχονται ειδοποιήσεις για αυτό αμέσως.
+function leaveChatViewing() { apiFetch(`${API_BASE}/messages/viewing`, { silent: true, method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ partnerId: null }) }).catch(() => {}); }
+function stopChatPolling() { if (state.chatPollTimer) { clearInterval(state.chatPollTimer); state.chatPollTimer = null; leaveChatViewing(); } }
+document.addEventListener("visibilitychange", () => {
+  if (state.screen !== "chat" || !state.chatPartner) return;
+  if (document.visibilityState === "hidden") leaveChatViewing(); else loadChatMessages(true);
+});
 
 async function openChat(partner) {
   state.chatPartner=partner; document.getElementById("chat-partner-avatar").innerHTML=avatarHtml(partner,""); document.getElementById("chat-partner-mentor-badge").innerHTML=mentorBadgeHtml(partner);
   document.getElementById("chat-partner-name").textContent=partner.username; document.getElementById("chat-input").value="";
   showScreen("chat"); await loadChatMessages();
-  stopChatPolling();
+  if (state.chatPollTimer) { clearInterval(state.chatPollTimer); state.chatPollTimer = null; }
   // Κάθε 3" ελέγχουμε για νέα μηνύματα όσο ο χρήστης παραμένει σε αυτή τη
   // συνομιλία — έτσι δεν χρειάζεται να βγει/ξαναμπεί για να τα δει.
   state.chatPollTimer = setInterval(() => loadChatMessages(true), 3000);
@@ -1716,9 +1726,57 @@ function clearForumMedia() {
   document.getElementById("forum-media-preview-content").innerHTML = "";
   document.getElementById("forum-media-error").hidden = true;
 }
+// Βίντεο: φαίνεται κατευθείαν το πρώτο καρέ (το «#t=0.001» το φέρνει και στο iPhone) με ένα κουμπί play από πάνω.
+// Με πάτημα ξεκινά· σταματά μόνο του όταν φύγει από την οθόνη ή όταν αλλάξεις οθόνη.
 function forumMediaHtml(type, src, cls) {
-  src = escapeHtml(src);
-  return type === "video" ? `<video class="${cls}" src="${src}" controls playsinline preload="metadata"></video>` : `<img class="${cls}" src="${src}" alt="" />`;
+  if (type !== "video") return `<img class="${cls}" src="${escapeHtml(src)}" alt="" />`;
+  const frameSrc = /^blob:/.test(src) || src.includes("#") ? src : `${src}#t=0.001`;
+  return `<div class="video-wrap ${cls}"><video src="${escapeHtml(frameSrc)}" playsinline preload="metadata"></video><button type="button" class="video-play-btn" aria-label="Αναπαραγωγή βίντεο"><i class="ti ti-player-play-filled"></i></button></div>`;
+}
+const videoObserver = "IntersectionObserver" in window
+  ? new IntersectionObserver((entries) => entries.forEach((e) => { if (!e.isIntersecting && !e.target.paused) e.target.pause(); }), { threshold: 0.25 })
+  : null;
+function startVideo(wrap) {
+  const video = wrap.querySelector("video"), btn = wrap.querySelector(".video-play-btn"); if (!video) return;
+  if (btn) btn.remove();
+  video.controls = true;
+  video.play().catch(() => {});
+}
+function wireVideoPlayers(container) {
+  container.querySelectorAll(".video-wrap").forEach((wrap) => {
+    if (wrap.dataset.wired) return; wrap.dataset.wired = "1";
+    const video = wrap.querySelector("video");
+    wrap.addEventListener("click", (e) => { if (wrap.querySelector(".video-play-btn")) { e.preventDefault(); startVideo(wrap); } });
+    if (video && videoObserver) videoObserver.observe(video);
+  });
+}
+function pauseAllVideos() { document.querySelectorAll("video").forEach((v) => { if (!v.paused) v.pause(); }); }
+
+// Μεγάλα κείμενα (βιογραφικά συνεντεύξεων, αναρτήσεις φόρουμ): οι πρώτες τρεις γραμμές με «…»
+// και ένα βελάκι που ανοίγει όλο το κείμενο και, αναποδογυρισμένο, το ξανακλείνει.
+function clampTextHtml(text, cls) {
+  return `<div class="clamp-wrap"><div class="clamp-text clamped ${cls}">${escapeHtml(text)}</div><button type="button" class="clamp-toggle" aria-expanded="false" aria-label="Δείξε όλο το κείμενο" hidden><i class="ti ti-chevron-down"></i></button></div>`;
+}
+function updateClamp(wrap) {
+  const text = wrap.querySelector(".clamp-text"), btn = wrap.querySelector(".clamp-toggle");
+  if (!text || !btn || !text.clientHeight) return; // κρυφό ακόμα: ξαναμετριέται όταν εμφανιστεί
+  if (text.classList.contains("clamped")) btn.hidden = text.scrollHeight <= text.clientHeight + 2;
+}
+const clampObserver = "ResizeObserver" in window ? new ResizeObserver((entries) => entries.forEach((e) => updateClamp(e.target.closest(".clamp-wrap")))) : null;
+function wireClamps(container) {
+  container.querySelectorAll(".clamp-wrap").forEach((wrap) => {
+    if (wrap.dataset.wired) return; wrap.dataset.wired = "1";
+    const text = wrap.querySelector(".clamp-text"), btn = wrap.querySelector(".clamp-toggle");
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = text.classList.toggle("clamped") === false;
+      btn.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", String(open));
+      btn.setAttribute("aria-label", open ? "Δείξε λιγότερο" : "Δείξε όλο το κείμενο");
+    });
+    if (clampObserver) clampObserver.observe(text);
+    requestAnimationFrame(() => updateClamp(wrap));
+  });
 }
 // Ο browser συχνά δεν δίνει τύπο σε μορφές όπως .mkv/.avi/.wmv, οπότε τον βρίσκουμε από την κατάληξη.
 const VIDEO_EXTENSION_TYPES = {
@@ -1741,8 +1799,10 @@ function videoFallbackBox(video, text) {
   box.appendChild(link); return box;
 }
 function wireVideoFallbacks(container, onProblem) {
+  wireVideoPlayers(container); wireClamps(container);
   container.querySelectorAll("video").forEach((video) => {
     video.addEventListener("error", () => {
+      const playBtn = video.parentElement && video.parentElement.querySelector(".video-play-btn"); if (playBtn) playBtn.remove();
       video.replaceWith(videoFallbackBox(video, "Αυτή η μορφή βίντεο δεν παίζει στον browser σου."));
       if (onProblem) onProblem("unplayable");
     }, { once: true });
@@ -1828,7 +1888,7 @@ async function deleteForumPost(postId, hasReplies) {
 }
 function renderForumPost(p, depth, canWrite) {
   const replies=p.replies||[]; const isOwn=Boolean(state.currentProfile && p.profileId===state.currentProfile.id);
-  return `<div class="forum-post" style="margin-left:${Math.min(depth,8)*18}px;"><div class="forum-post-head"><span class="forum-post-author-wrap" ${p.profileId?`data-view-profile-id="${p.profileId}"`:""} style="${p.profileId?"cursor:pointer;":""}"><span class="avatar-wrap">${avatarHtml(p,"post-photo")}${mentorBadgeHtml(p,true)}</span><span style="font-weight:600;">${escapeHtml(p.author)}</span></span><span class="forum-post-head-right"><span>${new Date(p.createdAt).toLocaleString("el-GR")}</span>${p.media&&!p.parentId?favoriteStarHtml(p.id,p.favorited):""}</span></div>${p.message?`<div class="forum-post-message">${escapeHtml(p.message)}</div>`:""}${p.media?forumMediaHtml(p.media.type,p.media.url,"forum-post-media"):""}${canWrite||isOwn?`<div class="forum-post-actions">${canWrite?`<button class="reply-toggle-btn" data-reply-toggle="${p.id}"><i class="ti ti-corner-up-left"></i> Απάντηση${replies.length?` (${replies.length})`:""}</button>`:""}${isOwn?`<button class="reply-toggle-btn post-delete-btn" data-delete-post="${p.id}" data-has-replies="${replies.length?1:0}"><i class="ti ti-trash"></i> Διαγραφή</button>`:`<button class="reply-toggle-btn report-btn" data-report-post="${p.id}"><i class="ti ti-flag"></i> Αναφορά</button>`}</div>`:`<div class="forum-post-actions"><button class="reply-toggle-btn report-btn" data-report-post="${p.id}"><i class="ti ti-flag"></i> Αναφορά</button></div>`}${canWrite?`<div class="forum-reply-form" data-reply-form="${p.id}" hidden><textarea rows="2" placeholder="Γράψε…" data-reply-message="${p.id}"></textarea><button class="btn-small" data-reply-submit="${p.id}">Απάντησε</button></div>`:""}${replies.length?`<div class="forum-replies">${replies.map((r)=>renderForumPost(r,depth+1,canWrite)).join("")}</div>`:""}</div>`;
+  return `<div class="forum-post" style="margin-left:${Math.min(depth,8)*18}px;"><div class="forum-post-head"><span class="forum-post-author-wrap" ${p.profileId?`data-view-profile-id="${p.profileId}"`:""} style="${p.profileId?"cursor:pointer;":""}"><span class="avatar-wrap">${avatarHtml(p,"post-photo")}${mentorBadgeHtml(p,true)}</span><span style="font-weight:600;">${escapeHtml(p.author)}</span></span><span class="forum-post-head-right"><span>${new Date(p.createdAt).toLocaleString("el-GR")}</span>${p.media&&!p.parentId?favoriteStarHtml(p.id,p.favorited):""}</span></div>${p.message?clampTextHtml(p.message,"forum-post-message"):""}${p.media?forumMediaHtml(p.media.type,p.media.url,"forum-post-media"):""}${canWrite||isOwn?`<div class="forum-post-actions">${canWrite?`<button class="reply-toggle-btn" data-reply-toggle="${p.id}"><i class="ti ti-corner-up-left"></i> Απάντηση${replies.length?` (${replies.length})`:""}</button>`:""}${isOwn?`<button class="reply-toggle-btn post-delete-btn" data-delete-post="${p.id}" data-has-replies="${replies.length?1:0}"><i class="ti ti-trash"></i> Διαγραφή</button>`:`<button class="reply-toggle-btn report-btn" data-report-post="${p.id}"><i class="ti ti-flag"></i> Αναφορά</button>`}</div>`:`<div class="forum-post-actions"><button class="reply-toggle-btn report-btn" data-report-post="${p.id}"><i class="ti ti-flag"></i> Αναφορά</button></div>`}${canWrite?`<div class="forum-reply-form" data-reply-form="${p.id}" hidden><textarea rows="2" placeholder="Γράψε…" data-reply-message="${p.id}"></textarea><button class="btn-small" data-reply-submit="${p.id}">Απάντησε</button></div>`:""}${replies.length?`<div class="forum-replies">${replies.map((r)=>renderForumPost(r,depth+1,canWrite)).join("")}</div>`:""}</div>`;
 }
 // «Αναφορά» ανάρμοστου περιεχομένου (βλ. Όροι Χρήσης, ενότητα 4). Τη βλέπει μόνο ο διαχειριστής.
 function reportForumPost(postId) {

@@ -1197,9 +1197,20 @@ app.get("/api/messages/conversations", async (req, res) => {
     return { partner: { id: p.id, username: p.username, avatar: p.avatar, photo: p.photo_url, role: p.role, mentorVerified: Boolean(p.mentor_verified) }, lastMessage: last.text, lastAt: last.created_at, lastFromMe: last.sender_id === req.userId };
   }).sort((a, b) => new Date(b.lastAt) - new Date(a.lastAt)));
 });
+// Ποιο τσατ έχει ανοιχτό και μπροστά του κάθε χρήστης (ενημερώνεται από το polling κάθε 3″).
+// Αν ο παραλήπτης βλέπει ήδη τη συνομιλία με τον αποστολέα, δεν του στέλνουμε ειδοποίηση push.
+const chatViewing = new Map(); // userId -> { partnerId, at }
+const CHAT_VIEWING_MS = 8000;
+const isViewingChat = (userId, partnerId) => { const v = chatViewing.get(userId); return Boolean(v && v.partnerId === partnerId && Date.now() - v.at < CHAT_VIEWING_MS); };
+app.post("/api/messages/viewing", (req, res) => {
+  const partnerId = req.body && req.body.partnerId;
+  if (isUuid(partnerId)) chatViewing.set(req.userId, { partnerId, at: Date.now() }); else chatViewing.delete(req.userId);
+  res.json({ ok: true });
+});
 app.get("/api/messages/:otherProfileId", async (req, res) => {
   const otherId = req.params.otherProfileId;
   if (!isUuid(otherId)) return res.json([]);
+  if (req.query.seen === "1") chatViewing.set(req.userId, { partnerId: otherId, at: Date.now() });
   // Όταν ο χρήστης βλέπει τη συνομιλία, τα μηνύματα που έλαβε γίνονται «Διαβάστηκε» για τον αποστολέα.
   if (req.query.seen === "1") { const { error: rError } = await req.sb.rpc("mark_messages_read", { p_partner: otherId }); if (rError) console.warn("mark_messages_read:", rError.message); }
   const { data, error } = await req.sb.from("messages").select("*")
@@ -1215,7 +1226,7 @@ app.post("/api/messages", async (req, res) => {
   const { data, error } = await req.sb.from("messages").insert({ recipient_id: toProfileId, text: text.trim() }).select("*").single();
   if (error && error.code === "23503") return res.status(404).json({ error: "Δεν βρέθηκε ο παραλήπτης." });
   if (error) return sendDbError(res, error);
-  push.notifyNewMessage(req, data.id);
+  if (!isViewingChat(toProfileId, req.userId)) push.notifyNewMessage(req, data.id);
   res.status(201).json(toMessage(data));
 });
 

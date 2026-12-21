@@ -416,6 +416,25 @@ textarea:focus, input:focus { outline: none; border-color: var(--accent); }
 .forum-media-preview img, .forum-media-preview video { display: block; width: 100%; max-height: 240px; object-fit: contain; border-radius: 10px; background: var(--surface-2); }
 .forum-media-preview .icon-btn { position: absolute; top: 6px; right: 6px; background: var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
 .forum-post-media { display: block; width: 100%; max-height: 420px; object-fit: contain; border-radius: 10px; margin-top: 10px; background: var(--surface-2); }
+/* Βίντεο: πρώτο καρέ με κουμπί play από πάνω */
+.video-wrap { position: relative; display: block; }
+.video-wrap.forum-post-media { max-height: none; background: none; overflow: hidden; }
+.video-wrap.forum-post-media video { display: block; width: 100%; max-height: 420px; object-fit: contain; border-radius: 10px; background: var(--surface-2); }
+.video-play-btn { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; margin: auto; width: 58px; height: 58px; border-radius: 50%; border: none; background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.video-play-btn i { font-size: 26px; margin-left: 3px; }
+.video-play-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.profile-media-item .video-play-btn { width: 40px; height: 40px; }
+.profile-media-item .video-play-btn i { font-size: 18px; margin-left: 2px; }
+/* Αναρτήσεις: ακριβώς όπως τις έγραψαν (κενά, αλλαγές γραμμής, παράγραφοι) */
+.forum-post-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Μεγάλα κείμενα: 3 γραμμές με «…» και βελάκι για όλο το κείμενο */
+.clamp-text.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.clamp-toggle { -webkit-appearance: none; appearance: none; display: flex; align-items: center; justify-content: center; margin: 4px auto 0; width: 34px; height: 28px; padding: 0; border: none; border-radius: 999px; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.clamp-toggle[hidden] { display: none; }
+.clamp-toggle i { font-size: 20px; transition: transform .25s ease; }
+.clamp-toggle.open i { transform: rotate(180deg); }
+.clamp-toggle:hover { background: var(--surface-2); }
+.clamp-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .forum-post-actions { display: flex; gap: 16px; }
 .forum-post-head-right { display: flex; align-items: center; gap: 6px; }
 .favorite-star { background: none; border: none; padding: 2px 4px; font-size: 18px; line-height: 1; color: var(--text-muted); cursor: pointer; border-radius: 6px; }
@@ -983,8 +1002,8 @@ body.has-tabbar .chat-page { height: calc(100vh - var(--tabbar-h) - env(safe-are
 body.has-tabbar[data-screen="chat"], body.has-tabbar[data-screen="coach"] { padding-bottom: 0; }
 /* Κουμπί βοήθειας, πρόταση εγκατάστασης και μπάρα αποθήκευσης πάνω από τη μπάρα */
 body.has-tabbar .help-now-btn { bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom)); }
-/* «Χρειάζομαι βοήθεια τώρα»: σε κάθε οθόνη, εκτός από τον AI coach (εκεί κρύβει τις σύντομες απαντήσεις) */
-body[data-screen="coach"] .help-now-btn { display: none; }
+/* «Χρειάζομαι βοήθεια τώρα»: σε κάθε οθόνη, εκτός από τον AI coach και τα μηνύματα */
+body[data-screen="coach"] .help-now-btn, body[data-screen="messages"] .help-now-btn, body[data-screen="chat"] .help-now-btn { display: none !important; }
 body.has-tabbar[data-screen="chat"] .help-now-btn { bottom: calc(var(--tabbar-h) + 64px + env(safe-area-inset-bottom)); }
 body.has-tabbar .pf-wrap { padding-bottom: 210px; }
 body.has-tabbar .install-prompt { bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom)); }

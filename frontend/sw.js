@@ -18,7 +18,9 @@ self.addEventListener("push", (event) => {
     // Αν ο χρήστης έχει ήδη ανοιχτή και μπροστά την εφαρμογή, δεν χρειάζεται ειδοποίηση.
     const visible = windows.find((c) => c.visibilityState === "visible" && c.focused);
     if (visible) visible.postMessage({ type: "push", ...target });
-    if (visible && data.tag !== "test" && !MUST_SHOW) return;
+    // Για μηνύματα ο server δεν στέλνει καν ειδοποίηση όταν βλέπεις ήδη το συγκεκριμένο τσατ,
+    // οπότε εδώ εμφανίζεται πάντα (π.χ. όταν είσαι σε άλλη οθόνη της εφαρμογής).
+    if (visible && data.tag !== "test" && data.tag !== "messages" && !MUST_SHOW) return;
     await self.registration.showNotification(data.title || "Mentor", {
       body: data.body || "Έχεις κάτι νέο",
       tag: data.tag || "mentor",
