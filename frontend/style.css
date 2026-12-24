@@ -1203,19 +1203,16 @@ body.has-tabbar[data-screen="profile-edit"]:has(#pf-savebar:not([hidden])) .help
 .iv-action { -webkit-appearance: none; appearance: none; font: inherit; margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: none; background: var(--accent-strong, #4d8272); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .iv-action .ti { font-size: 14px; }
 
-/* ── Οθόνη φόρτωσης (άνοιγμα εφαρμογής): χρώμα αρχικής, logo, φύλλα που πέφτουν ── */
-.app-splash { position: fixed; inset: 0; z-index: 3000; background: #fbf0e2; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; transition: opacity .55s ease; }
-.app-splash::before { content: ""; position: absolute; inset: 0; opacity: .45; pointer-events: none;
-  background-image: url("assets/leaf-honey-flip.png"), url("assets/leaf-honey.png"), url("assets/leaf-honey-flip.png"), url("assets/leaf-honey.png");
-  background-repeat: no-repeat; background-position: left -30px top -20px, right -30px top -20px, left -30px bottom -20px, right -30px bottom -20px; background-size: 220px auto; }
+/* ── Οθόνη φόρτωσης «Συνάντηση» (splash.js). Το απλό λογότυπο φαίνεται μόνο αν αργήσει το 3D ── */
+.app-splash { position: fixed; inset: 0; z-index: 3000; background: #f6cfb2; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: opacity .45s ease; }
 .app-splash.out { opacity: 0; pointer-events: none; }
-.app-splash-logo { position: relative; z-index: 2; width: 118px; height: auto; }
-.app-splash-text { position: absolute; bottom: calc(110px + env(safe-area-inset-bottom)); left: 0; right: 0; margin: 0; text-align: center; font-size: 14px; color: #8a6a4f; letter-spacing: .02em; z-index: 2; }
-.app-splash-leaves { position: absolute; inset: 0; z-index: 1; }
-.splash-leaf { position: absolute; top: 0; left: var(--x); animation: splashSway 3s ease-in-out var(--d) infinite; }
-.splash-leaf img { display: block; width: var(--w); height: auto; animation: splashFall var(--t) linear var(--d) infinite; }
-@keyframes splashFall { 0% { transform: translate(0, -60px) rotate(-20deg); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(30px, 105vh) rotate(220deg); opacity: 0; } }
-@keyframes splashSway { 0%, 100% { margin-left: -14px; } 50% { margin-left: 14px; } }
+.app-splash-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.app-splash-logo { width: 118px; height: auto; animation: splashIn .35s ease .5s both; }
+.app-splash-text { position: absolute; top: 82%; left: 6%; right: 6%; margin: 0; text-align: center; font-size: min(7.4vw, 4.2vh); font-weight: 700; letter-spacing: -.02em; line-height: 1.12; color: #1e1a17; animation: splashIn .35s ease .5s both; }
+.app-splash.is-3d .app-splash-logo { display: none; }
+.app-splash.is-3d .app-splash-text { animation: none; opacity: 0; transform: translateY(30%); transition: opacity .45s ease, transform .5s ease; }
+.app-splash.is-3d.show-text .app-splash-text { opacity: 1; transform: none; }
+@keyframes splashIn { from { opacity: 0; } }
 
 /* ── Γραμμή φόρτωσης στην κορυφή, με φυλλαράκι στο χρώμα της οθόνης ── */
 .app-loadbar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 2500; pointer-events: none; opacity: 0; transition: opacity .25s ease; --lb: #d9a05b; }
@@ -1233,8 +1230,6 @@ body[data-loadbar="sage"] .app-loadbar { --lb: #8fa37a; }
 body[data-loadbar="gold"] .app-loadbar { --lb: #c9a227; }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash-leaf, .splash-leaf img { animation: none; }
-  .splash-leaf img { transform: translateY(40vh) rotate(30deg); opacity: .8; }
   body.is-loading .app-loadbar-fill, body.is-loading .app-loadbar-leaf { animation-duration: .01s; }
 }
 

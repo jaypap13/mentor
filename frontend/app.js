@@ -2525,13 +2525,17 @@ document.getElementById("help-now-close").addEventListener("click", closeHelpNow
 document.getElementById("help-now-overlay").addEventListener("click", (e) => { if (e.target.id === "help-now-overlay") closeHelpNow(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("help-now-overlay").hidden) closeHelpNow(); });
 
-// Οθόνη φόρτωσης: φεύγει απαλά μόλις είναι έτοιμη η πρώτη οθόνη (τουλάχιστον ~0.9″ για να μην «αναβοσβήνει»).
+// Οθόνη φόρτωσης: φεύγει απαλά μόλις είναι έτοιμη η πρώτη οθόνη και τελειώσει η κίνηση του splash.js
+// (χωρίς 3D: τουλάχιστον ~0.9″ για να μην «αναβοσβήνει»).
 const SPLASH_SHOWN_AT = Date.now();
-function hideSplash() {
+function removeSplash() {
   const el = document.getElementById("app-splash"); if (!el || el.classList.contains("out")) return;
-  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 600); }, Math.max(0, 900 - (Date.now() - SPLASH_SHOWN_AT)));
+  el.classList.add("out"); setTimeout(() => { window.mentorSplash?.dispose(); el.remove(); }, 500);
 }
-setTimeout(hideSplash, 12000);  // ασφάλεια: ποτέ κολλημένη οθόνη φόρτωσης
+function hideSplash() {
+  setTimeout(() => { if (window.mentorSplash) mentorSplash.whenDone(removeSplash); else removeSplash(); }, Math.max(0, 900 - (Date.now() - SPLASH_SHOWN_AT)));
+}
+setTimeout(removeSplash, 12000);  // ασφάλεια: ποτέ κολλημένη οθόνη φόρτωσης
 (async function initApp() { try {
   // Μετά την επιστροφή από τη Google, το Supabase διαβάζει τη σύνδεση από το URL.
   const { data } = await supabaseClient.auth.getSession();

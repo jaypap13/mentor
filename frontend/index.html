@@ -16,6 +16,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@300..800&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css" />
+<!-- 3D της οθόνης φόρτωσης: κατεβαίνει παράλληλα, χωρίς να καθυστερεί την εφαρμογή. -->
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous" onload="window.mentorSplash && mentorSplash.start()"></script>
 <!-- Client-side εξαγωγή κειμένου από PDF/Word, ώστε ο μέντορας να διαβάζει
      πραγματικά τα επισυναπτόμενα αρχεία κατά τη δημιουργία πλάνου. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -25,18 +27,12 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 </head>
 <body class="mode-action">
-  <!-- Οθόνη φόρτωσης: καλύπτει την εφαρμογή μέχρι να είναι έτοιμη η πρώτη οθόνη (φύλλα που πέφτουν). -->
+  <!-- Οθόνη φόρτωσης «Συνάντηση»: καλύπτει την εφαρμογή μέχρι να είναι έτοιμη η πρώτη οθόνη (splash.js). -->
   <div id="app-splash" class="app-splash" aria-hidden="true">
-    <div class="app-splash-leaves">
-      <span class="splash-leaf" style="--x:12%;--d:0s;--t:9s;--w:40px"><img src="assets/leafbit-honey.png" alt="" /></span>
-      <span class="splash-leaf" style="--x:44%;--d:-3s;--t:11s;--w:26px"><img src="assets/leafbit2-honey.png" alt="" /></span>
-      <span class="splash-leaf" style="--x:72%;--d:-6s;--t:10s;--w:34px"><img src="assets/leafbit-honey.png" alt="" /></span>
-      <span class="splash-leaf" style="--x:26%;--d:-7.5s;--t:12s;--w:22px"><img src="assets/leafbit2-honey.png" alt="" /></span>
-      <span class="splash-leaf" style="--x:60%;--d:-1.5s;--t:9.5s;--w:28px"><img src="assets/leafbit-honey.png" alt="" /></span>
-    </div>
-    <img class="app-splash-logo" src="assets/mentor-logo.png" alt="Mentor" />
-    <p class="app-splash-text">Μια στιγμή…</p>
+    <img class="app-splash-logo" src="assets/mentor-logo.png" alt="" />
+    <p class="app-splash-text"></p>
   </div>
+  <script src="splash.js"></script>
   <!-- Γραμμή φόρτωσης στην κορυφή, με φυλλαράκι στο χρώμα της οθόνης. -->
   <div id="app-loadbar" class="app-loadbar" aria-hidden="true"><div class="app-loadbar-fill"></div><img class="app-loadbar-leaf" id="app-loadbar-leaf" src="assets/leafbit-honey.png" alt="" /></div>
 
