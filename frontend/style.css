@@ -1,8 +1,8 @@
 :root {
   --bg: #f7f6f3; --surface: #ffffff; --surface-2: #eef0ee; --text: #1f2420; --text-secondary: #5b645d;
   --text-muted: #8b948c; --border: #e2e4e0; --border-strong: #c9cdc7; --radius: 14px; --danger: #b3492f;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-heading: 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font: 'Commissioner', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-heading: 'Commissioner', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-tap-highlight-color: transparent; }
@@ -1413,3 +1413,17 @@ body[data-loadbar="gold"] .app-loadbar { --lb: #c9a227; }
 /* ── Προφίλ: «Οι δημοσιεύσεις μου» ── */
 .pf-myposts { margin-top: 16px; }
 .pf-myposts .profile-form-label { margin: 10px 0 8px 4px; }
+
+/* ── Κείμενα που πατάνε κατευθείαν πάνω στα φύλλα: σχεδόν μαύρα, για να διαβάζονται.
+   Τα κείμενα μέσα σε κάρτες κρατούν τα δικά τους χρώματα. ── */
+.profile-wrap > .muted, .profile-wrap > .profile-form-label, #profile-view-media-wrap > .profile-form-label, .playlist-card small,
+#sm-next, .back-link, .page-wrap > .page-header .eyebrow, #goal-detail-content > .eyebrow, .goal-detail-attachments > .eyebrow,
+.page-wrap > .muted, #goal-detail-content > .muted, #goal-detail-content > .ai-label,
+.goal-ctx-label span, .page-wrap > .loading-block, #delete-goal-btn:not(:hover),
+#screen-consent .profile-intro, #screen-consent .muted.small, #screen-profile-select .legal-links, #screen-profile-select .legal-links a,
+#onb-skip, .breath-manual-toggle, .mixer-play-saved, #sm-step-counter, #profile-view-bio,
+.home-section-label, .rest-lib-label, .sm-label, .pc-step-label, .pf-section-label, .pf-myposts .profile-form-label,
+.coach-disclaimer, .page-wrap > .empty-state, .page-wrap > div > .empty-state { color: var(--text); }
+.bs-label:not(.on) { fill: var(--text); }
+/* Η Commissioner έχει στενό κενό και ο τόνος των κεφαλαίων το κρύβει («Πάτα Έναρξη»). */
+* { word-spacing: .1em; }
